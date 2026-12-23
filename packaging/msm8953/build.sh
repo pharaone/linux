@@ -13,7 +13,7 @@ pkg="$out/pkg"
 
 flavor=postmarketos-qcom-msm8953
 ver=${PKGVER:-7.4.0}
-rel=${PKGREL:-0}
+rel=${PKGREL:-1}
 jobs=${JOBS:-$(nproc)}
 APK=${APK:-apk}
 export ARCH=arm64 CROSS_COMPILE="${CROSS_COMPILE:-aarch64-linux-gnu-}"

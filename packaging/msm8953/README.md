@@ -8,6 +8,11 @@ Unofficial.
 ## Differences from the upstream fork
 
 - `s5k2xx` and `sr556` are adapted to the 7.4 v4l2 pad operations.
+- Sleep (s2idle) fixes from
+  [omarchy-mobile-markw](https://github.com/Ganasa18/omarchy-mobile-markw):
+  deferred USB role notifications and debounced role changes, I2C transfers
+  refused while suspended, and two `pmi8994_fg` fixes. Without them a Redmi 4
+  Prime froze on its first sleep.
 - `packaging/msm8953` holds the config and the build script. The config comes
   from the Nura 7.1.3 package, updated to 7.4 and built with GCC, without BTF.
   Drivers used by other MSM8953 devices are enabled on top, such as the PMI632
@@ -16,7 +21,7 @@ Unofficial.
 ## Status
 
 This branch is build-tested only. The `7.4.0/markw` branch, which shares the
-same patches, boots on a Redmi 4 Prime with an Atmel touchscreen.
+same patches, boots and sleeps on a Redmi 4 Prime with an Atmel touchscreen.
 
 The touchscreen is left to lk2nd, as in the upstream fork. Redmi 4 Prime units
 with the Atmel controller need `7.4.0/markw` for touch to work.
@@ -27,6 +32,6 @@ with the Atmel controller need `7.4.0/markw` for touch to work.
 
 ## Install
 
-    sudo apk add --allow-untrusted ./linux-postmarketos-qcom-msm8953-7.4.0-r0.apk
+    sudo apk add --allow-untrusted ./linux-postmarketos-qcom-msm8953-7.4.0-r1.apk
 
 Back up `/boot` and `/usr/lib/modules` first.
