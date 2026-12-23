@@ -239,17 +239,16 @@
 	};
 };
 
-&ft5406_ts {
-	status = "disabled";
-
-	compatible = "edt,edt-ft5336", "edt,edt-ft5306";
-	touchscreen-size-x = <1080>;
-	touchscreen-size-y = <1920>;
-};
-
 &gpu_zap_shader {
 	firmware-name = "qcom/msm8953/xiaomi/markw/a506_zap.mdt";
 };
+
+/*
+ * LOCAL: units with the EBBG panel and an Atmel controller. lk2nd enables the
+ * FocalTech node for this panel, which then claims the shared IRQ and reset
+ * lines, so drop it and enable the Atmel node statically.
+ */
+/delete-node/ &ft5406_ts;
 
 &i2c_3 {
 	status = "okay";
@@ -270,7 +269,7 @@
 		vdd-supply = <&pm8953_l10>;
 
 		atmel,wakeup-method = <ATMEL_MXT_WAKEUP_I2C_SCL>;
-		status = "disabled";
+		status = "okay";
 	};
 };
 
