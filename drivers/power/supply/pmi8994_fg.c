@@ -906,6 +906,13 @@ static void pmi8994_fg_cleanup(void *data)
 	destroy_workqueue(chip->sram_wq);
 }
 
+static void pmi8994_fg_unreg_notifier(void *data)
+{
+	struct pmi8994_fg_chip *chip = data;
+
+	power_supply_unreg_notifier(&chip->nb);
+}
+
 static int pmi8994_fg_probe(struct platform_device *pdev)
 {
 	struct power_supply_config supply_config = {};
@@ -1087,6 +1094,11 @@ static int pmi8994_fg_probe(struct platform_device *pdev)
 				"Failed to register notifier: %d\n", ret);
 			return ret;
 		}
+
+		ret = devm_add_action_or_reset(chip->dev,
+					       pmi8994_fg_unreg_notifier, chip);
+		if (ret)
+			return ret;
 	}
 
 	return 0;
