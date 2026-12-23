@@ -30,6 +30,13 @@
 
 #include "qcom-smbchg.h"
 
+/*
+ * A plug or unplug makes the ID pin and VBUS bounce. Act on them only once
+ * they have been stable this long, so that DWC3 is not switched between
+ * host and device mode while a previous switch is still tearing down.
+ */
+#define SMBCHG_DETECT_DEBOUNCE_MS	500
+
 /**
  * find_closest_smaller - locate the closest smaller element in a sorted array
  * @x: The reference value.
@@ -957,6 +964,9 @@ static void smbchg_detect_work(struct work_struct *work)
 	}
 
 	if (usb_role != chip->last_role) {
+		dev_info(chip->dev, "USB role %s -> %s\n",
+			 usb_role_string(chip->last_role),
+			 usb_role_string(usb_role));
 		usb_role_switch_set_role(chip->role_sw, usb_role);
 		chip->last_role = usb_role;
 	}
@@ -1041,7 +1051,8 @@ static irqreturn_t smbchg_handle_usb_source_detect(int irq, void *data)
 {
 	struct smbchg_chip *chip = data;
 
-	schedule_delayed_work(&chip->detect_work, msecs_to_jiffies(20));
+	mod_delayed_work(system_percpu_wq, &chip->detect_work,
+			 msecs_to_jiffies(SMBCHG_DETECT_DEBOUNCE_MS));
 	power_supply_changed(chip->usb_psy);
 
 	return IRQ_HANDLED;
@@ -1054,11 +1065,11 @@ static irqreturn_t smbchg_handle_usbid_change(int irq, void *data)
 	/*
 	 * ADC conversion for USB ID resistance in the fuel gauge can take
 	 * up to 15ms to finish after the USB ID change interrupt is fired.
-	 * Wait for it to finish before detecting OTG presence. Add an extra
-	 * 5ms for good measure.
+	 * The debounce delay below covers it.
 	 */
 
-	schedule_delayed_work(&chip->detect_work, msecs_to_jiffies(20));
+	mod_delayed_work(system_percpu_wq, &chip->detect_work,
+			 msecs_to_jiffies(SMBCHG_DETECT_DEBOUNCE_MS));
 
 	return IRQ_HANDLED;
 }
