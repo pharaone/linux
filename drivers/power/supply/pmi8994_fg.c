@@ -196,7 +196,14 @@ static int pmi8994_fg_sram_request_access(struct pmi8994_fg_chip *chip)
 	bool sram_accessible;
 	int ret;
 
-	cancel_delayed_work_sync(&chip->sram_release_access_work);
+	/*
+	 * Callers hold chip->lock, and the release worker takes it, so
+	 * waiting for a running worker here deadlocks: the worker waits
+	 * for the lock and this waits for the worker. Only drop a pending
+	 * release. A worker already running releases access once we drop
+	 * the lock; the next access requests it again.
+	 */
+	cancel_delayed_work(&chip->sram_release_access_work);
 
 	sram_accessible = pmi8994_fg_sram_check_access(chip);
 
@@ -243,7 +250,7 @@ static void pmi8994_fg_sram_release_access(struct pmi8994_fg_chip *chip, bool im
 
 	ret = wait_event_timeout(chip->sram_waitq,
 				 !pmi8994_fg_sram_check_access(chip),
-				 secs_to_jiffies(MEM_IF_TIMEOUT_MS));
+				 msecs_to_jiffies(MEM_IF_TIMEOUT_MS));
 	if (ret <= 0)
 		dev_err(chip->dev, "SRAM release timeout\n");
 }
