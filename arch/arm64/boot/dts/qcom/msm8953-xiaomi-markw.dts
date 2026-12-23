@@ -178,6 +178,15 @@
 };
 
 &cci_i2c0 {
+	/* O-Film camera modules (ID 0x07), others use a different actuator */
+	lens_actuator: camera-lens@c {
+		compatible = "rohm,bu64244gwz";
+		reg = <0x0c>;
+
+		vcc-supply = <&pm8953_l17>;
+		vio-supply = <&pm8953_l6>;
+	};
+
 	camera-sensor@2d { // Primary rear camera
 		compatible = "samsung,s5k3l8";
 
@@ -193,6 +202,7 @@
 		vio-supply = <&pm8953_l6>;
 		aux-supply = <&pm8953_l17>;
 
+		lens-focus = <&lens_actuator>;
 		rotation = <270>;
 		orientation = <1>;
 
