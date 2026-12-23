@@ -13,6 +13,10 @@ Checked on one Redmi 4 Prime (Atmel touchscreen) running Nura:
 - Sleep: 16 of 16 short s2idle cycles over two boots (11 on r1, 5 on r2),
   woken by the RTC and by the power key. Long sleeps are still to be tested
 - r2 (Clang, CFI, hardening): boots with no CFI, usercopy or fortify reports
+- r3 (rear camera): lens actuator driver, crop rectangles, and dma-buf memory
+  from the system heap, as full size photos do not fit in the 32 MB CMA area.
+  Tested in QEMU with a simulated actuator, not on the phone yet. libcamera
+  0.8.0 has no autofocus for this camera, so focus is manual
 - Not checked yet: speaker output, Bluetooth, modem, cameras
 
 ## Differences from the upstream fork
@@ -60,6 +64,6 @@ The scripts in `packaging/markw/ci` also work by hand:
 
 ## Install
 
-    sudo apk add --allow-untrusted ./linux-postmarketos-qcom-msm8953-7.4.0-r2.apk
+    sudo apk add --allow-untrusted ./linux-postmarketos-qcom-msm8953-7.4.0-r3.apk
 
 Back up `/boot` and `/usr/lib/modules` first.
