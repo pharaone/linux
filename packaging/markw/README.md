@@ -1,8 +1,16 @@
 # Linux 7.4 for the Xiaomi Redmi 4 Prime (markw)
 
 Linux 7.4 with the msm8953-mainline patches, rebased from
-`barni2000/7.3/develop`. Unofficial and **not yet tested on a real phone**:
-so far it has only been booted in QEMU.
+`barni2000/7.3/develop`. Unofficial and lightly tested.
+
+## Status
+
+Checked on one Redmi 4 Prime (Atmel touchscreen) running Nura:
+
+- Reported working by the user: boot, Wi-Fi, battery indicator
+- Detected by the kernel: touchscreen, haptics, sound card, headset jack,
+  CPU frequency scaling (652 MHz to 2.0 GHz)
+- Not checked yet: speaker output, Bluetooth, modem, cameras, suspend/resume
 
 ## Differences from the upstream fork
 
