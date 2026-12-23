@@ -587,8 +587,8 @@ static void dwc3_qcom_set_role_notifier(struct dwc3 *dwc, enum usb_role next_rol
 	pm_runtime_put_sync(qcom->dev);
 
 	/*
-	 * Current role changes via usb_role_switch_set_role callback protected
-	 * internally by mutex lock.
+	 * Role notifications run in the freezable role worker, serialized by
+	 * the DWC3 controller mutex and never during system sleep.
 	 */
 	qcom->current_role = next_role;
 }
