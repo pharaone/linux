@@ -1991,21 +1991,20 @@ static int qup_i2c_pm_resume_runtime(struct device *device)
 
 static int qup_i2c_suspend(struct device *device)
 {
-	if (!pm_runtime_suspended(device))
-		return qup_i2c_pm_suspend_runtime(device);
-	return 0;
+	struct qup_i2c_dev *qup = dev_get_drvdata(device);
+
+	i2c_mark_adapter_suspended(&qup->adap);
+	return pm_runtime_force_suspend(device);
 }
 
 static int qup_i2c_resume(struct device *device)
 {
+	struct qup_i2c_dev *qup = dev_get_drvdata(device);
 	int ret;
 
-	ret = qup_i2c_pm_resume_runtime(device);
-	if (ret)
-		return ret;
-
-	pm_request_autosuspend(device);
-	return 0;
+	ret = pm_runtime_force_resume(device);
+	i2c_mark_adapter_resumed(&qup->adap);
+	return ret;
 }
 
 static const struct dev_pm_ops qup_i2c_qup_pm_ops = {
