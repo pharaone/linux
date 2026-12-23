@@ -1,0 +1,171 @@
+# Builds the kernel of the Xiaomi Redmi 4 Prime when a new stable release of its
+# series is out, tests it in QEMU and publishes it as a pre-release. The branch
+# itself is never changed. See packaging/markw/README.md.
+name: markw kernel
+
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the result as a pre-release
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: markw-kernel
+
+env:
+  BRANCH: 7.4.0/markw
+
+jobs:
+  plan:
+    if: github.repository == 'pharaone/linux'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.src.outputs.sha }}
+      version: ${{ steps.plan.outputs.version }}
+      rel: ${{ steps.plan.outputs.rel }}
+      tag: ${{ steps.plan.outputs.tag }}
+      build: ${{ steps.plan.outputs.build }}
+      publish: ${{ steps.plan.outputs.publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.BRANCH }}
+          persist-credentials: false
+          sparse-checkout: |
+            /Makefile
+            /packaging/markw/
+          sparse-checkout-cone-mode: false
+      - id: src
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          PUBLISH: ${{ inputs.publish }}
+          ORIGIN: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          packaging/markw/ci/plan.sh > plan
+          cat plan | tee -a "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY"
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    env:
+      KVER: ${{ needs.plan.outputs.version }}
+      REL: ${{ needs.plan.outputs.rel }}
+      TAG: ${{ needs.plan.outputs.tag }}
+      SHA: ${{ needs.plan.outputs.sha }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          persist-credentials: false
+      - name: Merge the stable release
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          packaging/markw/ci/merge-stable.sh 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$(make -s kernelversion)" = "$KVER"
+      - name: Install the tools
+        run: packaging/markw/ci/install-tools.sh "$RUNNER_TEMP/apk-tools"
+      - name: Build
+        env:
+          LLVM: '-20'
+          LIBCLANG_PATH: /usr/lib/llvm-20/lib
+          KCFLAGS: -Wincompatible-function-pointer-types-strict -Wcast-function-type-strict
+          KBUILD_BUILD_USER: markw
+          KBUILD_BUILD_HOST: github
+          PKGVER: ${{ needs.plan.outputs.version }}
+          PKGREL: ${{ needs.plan.outputs.rel }}
+        run: |
+          mkdir -p out
+          APK="$RUNNER_TEMP/apk-tools/b/src/apk" packaging/markw/build.sh out > build.log 2>&1 ||
+            { grep -nE -A3 'error:|\*\*\*' build.log | head -n 60; exit 1; }
+          tail -n 3 build.log
+          # kernel CFI stops the phone at a call through a mismatched pointer
+          if grep -E 'warning:.*(incompatible|cast).*function' build.log; then exit 1; fi
+      - name: Test in the emulator
+        run: packaging/markw/ci/test.py out 2>&1 | tee test.txt
+      - name: Collect the result
+        if: always()
+        run: |
+          mkdir -p result
+          cp test.txt out/qemu.log build.log result/ || true
+          { echo '```'; cat test.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
+          cp out/*.apk result/
+          (cd result && sha256sum ./*.apk > SHA256SUMS)
+          if [ "$(git rev-parse HEAD)" != "$SHA" ]; then
+            git tag "$TAG"
+            git bundle create result/source.bundle "$TAG" "^$SHA"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: markw-${{ needs.plan.outputs.version }}-r${{ needs.plan.outputs.rel }}
+          path: result/
+          retention-days: 14
+
+  publish:
+    needs: [plan, build]
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.plan.outputs.tag }}
+      KVER: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: markw-${{ needs.plan.outputs.version }}-r${{ needs.plan.outputs.rel }}
+          path: result
+      - name: Tag the source
+        run: |
+          if [ -f result/source.bundle ]; then
+            git fetch -q result/source.bundle "refs/tags/$TAG:refs/tags/$TAG"
+          else
+            git tag "$TAG"
+          fi
+          git push -q origin "refs/tags/$TAG"
+          echo "PUSHED=1" >> "$GITHUB_ENV"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "Linux $KVER for the Xiaomi Redmi 4 Prime (markw, Atmel touchscreen) on Nura."
+            echo
+            echo "**Test version.** Built automatically and started in an emulator, never on a phone."
+            echo "Back up \`/boot\` and \`/usr/lib/modules\` before you install it."
+            echo
+            echo '```'
+            cat result/test.txt
+            cat result/SHA256SUMS
+            echo '```'
+          } > notes.md
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+            --title "Linux $TAG (test version)" --notes-file notes.md \
+            result/*.apk result/SHA256SUMS
+      # A tag without a release would make the next runs skip this version
+      - name: Remove the tag of a failed release
+        if: failure() && env.PUSHED == '1'
+        run: git push -q origin ":refs/tags/$TAG"

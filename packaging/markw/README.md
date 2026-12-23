@@ -38,6 +38,26 @@ Needs Clang and LLD 19.1.3 or later. `LLVM` picks the version, as in
 
     LLVM=-20 packaging/markw/build.sh ../out-markw
 
+## Automatic builds
+
+`.github/workflows/markw.yml` looks for a new 7.4.y release every day. It
+merges it with this branch, builds it, starts it in QEMU, loads the modules
+the phone uses, tests sleep, and publishes the package as a pre-release. The
+source of each one is its tag, for example `v7.4.1-markw-r0`: this branch, plus
+one commit with the changes of the stable release. The branch does not change.
+
+- These are **test versions**: QEMU has none of the hardware of the phone
+- If the merge conflicts, or the build or a test fails, nothing is published
+  and the run fails
+- *Run workflow* in the Actions tab builds the current state at any time. It
+  publishes the result only if asked to
+- GitHub turns the schedule off after 60 days without activity
+
+The scripts in `packaging/markw/ci` also work by hand:
+
+    packaging/markw/ci/merge-stable.sh          # commits on the current branch
+    packaging/markw/ci/test.py ../out-markw     # after build.sh
+
 ## Install
 
     sudo apk add --allow-untrusted ./linux-postmarketos-qcom-msm8953-7.4.0-r2.apk
