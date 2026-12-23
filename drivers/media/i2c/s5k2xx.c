@@ -107,6 +107,9 @@ struct s5k2xx_mode {
 
 	u32 link_freq_index;
 
+	/* Area of the pixel array read in this mode, if known */
+	struct v4l2_rect crop;
+
 	/* Sensor register settings for this resolution */
 	const struct reg_sequence *regs;
 	u32 num_regs;
@@ -119,6 +122,10 @@ struct s5k2xx_data {
 	size_t num_modes;
 	const struct reg_sequence *init_regs;
 	u32 num_init_regs;
+
+	/* Pixel array and its image area, if known */
+	struct v4l2_rect native;
+	struct v4l2_rect active;
 };
 
 #define to_s5k2(_sd) container_of(_sd, struct s5k2xx, sd)
@@ -778,6 +785,7 @@ static const struct s5k2xx_mode s5k3l8_modes[] = {
 		.fll_min = 3250,
 		.llp = 5808,
 		.link_freq_index = S5K2XX_LINK_FREQ_562MHZ_INDEX,
+		.crop = { 8, 8, 4208, 3120 },
 		.regs = s5k3l8_mode_4208x3120_regs,
 		.num_regs = ARRAY_SIZE(s5k3l8_mode_4208x3120_regs),
 	}, {
@@ -788,6 +796,8 @@ static const struct s5k2xx_mode s5k3l8_modes[] = {
 		.fll_min = 812,
 		.llp = 5808,
 		.link_freq_index = S5K2XX_LINK_FREQ_562MHZ_INDEX,
+		/* 3x3 subsampling */
+		.crop = { 192, 488, 3840, 2160 },
 		.regs = s5k3l8_mode_1280x720_regs,
 		.num_regs = ARRAY_SIZE(s5k3l8_mode_1280x720_regs),
 	}
@@ -800,6 +810,8 @@ static struct s5k2xx_data s5k3l8_data = {
 	.num_modes = ARRAY_SIZE(s5k3l8_modes),
 	.init_regs = s5k3l8_init,
 	.num_init_regs = ARRAY_SIZE(s5k3l8_init),
+	.native = { 0, 0, 4224, 3136 },
+	.active = { 8, 8, 4208, 3120 },
 };
 
 struct s5k2xx {
@@ -1293,6 +1305,45 @@ static int s5k2xx_enum_frame_size(struct v4l2_subdev *sd,
 	return 0;
 }
 
+static int s5k2xx_get_selection(struct v4l2_subdev *sd,
+				const struct v4l2_subdev_client_info *ci,
+				struct v4l2_subdev_state *sd_state,
+				struct v4l2_subdev_selection *sel)
+{
+	struct s5k2xx *s5k2xx = to_s5k2(sd);
+	const struct s5k2xx_data *data = s5k2xx->data;
+	const struct s5k2xx_mode *mode;
+	struct v4l2_mbus_framefmt *fmt;
+
+	if (!data->native.width)
+		return -EINVAL;
+
+	switch (sel->target) {
+	case V4L2_SEL_TGT_CROP:
+		mutex_lock(&s5k2xx->lock);
+		mode = s5k2xx->cur_mode;
+		if (sel->which == V4L2_SUBDEV_FORMAT_TRY) {
+			fmt = v4l2_subdev_state_get_format(sd_state, sel->pad);
+			mode = v4l2_find_nearest_size(data->modes,
+						      data->num_modes,
+						      width, height,
+						      fmt->width, fmt->height);
+		}
+		sel->r = mode->crop;
+		mutex_unlock(&s5k2xx->lock);
+		return 0;
+	case V4L2_SEL_TGT_CROP_DEFAULT:
+		sel->r = data->active;
+		return 0;
+	case V4L2_SEL_TGT_NATIVE_SIZE:
+	case V4L2_SEL_TGT_CROP_BOUNDS:
+		sel->r = data->native;
+		return 0;
+	default:
+		return -EINVAL;
+	}
+}
+
 static int s5k2xx_open(struct v4l2_subdev *sd, struct v4l2_subdev_fh *fh)
 {
 	struct s5k2xx *s5k2xx = to_s5k2(sd);
@@ -1312,6 +1363,7 @@ static const struct v4l2_subdev_video_ops s5k2xx_video_ops = {
 static const struct v4l2_subdev_pad_ops s5k2xx_pad_ops = {
 	.set_fmt = s5k2xx_set_format,
 	.get_fmt = s5k2xx_get_format,
+	.get_selection = s5k2xx_get_selection,
 	.enum_mbus_code = s5k2xx_enum_mbus_code,
 	.enum_frame_size = s5k2xx_enum_frame_size,
 };
