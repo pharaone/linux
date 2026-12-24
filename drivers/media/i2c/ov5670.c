@@ -57,7 +57,7 @@
 
 /* Analog gain controls from sensor */
 #define OV5670_REG_ANALOG_GAIN		0x3508
-#define	ANALOG_GAIN_MIN			0
+#define	ANALOG_GAIN_MIN			128 /* 1x */
 #define	ANALOG_GAIN_MAX			8191
 #define	ANALOG_GAIN_STEP		1
 #define	ANALOG_GAIN_DEFAULT		128
