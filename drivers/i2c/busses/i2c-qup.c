@@ -1088,6 +1088,24 @@ static int qup_i2c_read_one(struct qup_i2c_dev *qup)
 	return qup_i2c_conf_xfer_v1(qup, true);
 }
 
+/*
+ * Allow for the time the messages really need on the bus, not for the longest
+ * transfer the controller can do: at 100 kHz that one takes 13 seconds, and a
+ * device that doesn't answer would block its driver for all of them.
+ */
+static void qup_i2c_set_xfer_timeout(struct qup_i2c_dev *qup,
+				     struct i2c_msg msgs[], int num)
+{
+	unsigned long len = 0;
+	int idx;
+
+	for (idx = 0; idx < num; idx++)
+		len += msgs[idx].len + QUP_MAX_TAGS_LEN;
+
+	qup->xfer_timeout = TOUT_MIN * HZ +
+			    usecs_to_jiffies(len * qup->one_byte_t);
+}
+
 static int qup_i2c_xfer(struct i2c_adapter *adap,
 			struct i2c_msg msgs[],
 			int num)
@@ -1101,6 +1119,7 @@ static int qup_i2c_xfer(struct i2c_adapter *adap,
 
 	qup->bus_err = 0;
 	qup->qup_err = 0;
+	qup_i2c_set_xfer_timeout(qup, msgs, num);
 
 	writel(1, qup->base + QUP_SW_RESET);
 	ret = qup_i2c_poll_state(qup, QUP_RESET_STATE);
@@ -1572,6 +1591,7 @@ static int qup_i2c_xfer_v2(struct i2c_adapter *adap,
 
 	qup->bus_err = 0;
 	qup->qup_err = 0;
+	qup_i2c_set_xfer_timeout(qup, msgs, num);
 
 	ret = pm_runtime_get_sync(qup->dev);
 	if (ret < 0)
@@ -1918,8 +1938,6 @@ nodma:
 	 */
 	one_bit_t = (USEC_PER_SEC / clk_freq) + 1;
 	qup->one_byte_t = one_bit_t * 9;
-	qup->xfer_timeout = TOUT_MIN * HZ +
-		usecs_to_jiffies(MX_DMA_TX_RX_LEN * qup->one_byte_t);
 
 	dev_dbg(qup->dev, "IN:block:%d, fifo:%d, OUT:block:%d, fifo:%d\n",
 		qup->in_blk_sz, qup->in_fifo_sz,
