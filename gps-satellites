@@ -1,0 +1,93 @@
+#!/usr/bin/python3
+"""Gives the modem's GPS the time and, if there is a FILE, Qualcomm's satellite data.
+
+ModemManager can give it the file too, but on this phone it stops after the first
+part and leaves the modem confused. usage: gps-satellites [FILE]
+"""
+import socket, struct, sys, time
+
+LOC = 16                                        # the modem's location service
+UTC_TIME, ORBITS = 0x0038, 0x0035
+CTRL = 0xfffffffe
+REQUEST, RESPONSE, INDICATION = 0, 2, 4
+
+
+def find(s):
+    node = s.getsockname()[0]
+    s.sendto(struct.pack('<5I', 10, LOC, 0, 0, 0), (node, CTRL))
+    while True:
+        data, sender = s.recvfrom(4096)
+        if sender[1] != CTRL or len(data) < 20:
+            continue
+        cmd, service, _, node, port = struct.unpack('<5I', data[:20])
+        if cmd == 4 and service == 0:
+            sys.exit('no location service in the modem')
+        if cmd == 4 and service == LOC:
+            return node, port
+
+
+def tlvs(data):
+    found = {}
+    while len(data) >= 3:
+        kind, size = struct.unpack('<BH', data[:3])
+        found[kind] = data[3:3 + size]
+        data = data[3 + size:]
+    return found
+
+
+def ask(s, modem, number, message, fields):
+    """Sends a request, waits for the answer and for the result that follows it."""
+    body = b''.join(struct.pack('<BH', k, len(v)) + v for k, v in fields)
+    s.sendto(struct.pack('<BHHH', REQUEST, number, message, len(body)) + body, modem)
+    answered = result = None
+    end = time.monotonic() + 10
+    while answered is None or result is None:
+        s.settimeout(max(0.01, end - time.monotonic()))
+        try:
+            data, sender = s.recvfrom(65536)
+        except socket.timeout:
+            raise RuntimeError('message %#x: %s' % (message, 'no result' if answered else 'no answer'))
+        if sender != modem or len(data) < 7:
+            continue
+        kind, txn, got, size = struct.unpack('<BHHH', data[:7])
+        if got != message:
+            continue
+        found = tlvs(data[7:7 + size])
+        if kind == RESPONSE and txn == number:
+            failed, error = struct.unpack('<HH', found[2])
+            if failed:
+                raise RuntimeError('message %#x: refused, error %d' % (message, error))
+            answered = True
+        elif kind == INDICATION:
+            result = struct.unpack('<I', found[1])[0]
+            if result:
+                raise RuntimeError('message %#x: failed, status %d' % (message, result))
+
+
+def main():
+    s = socket.socket(socket.AF_QIPCRTR, socket.SOCK_DGRAM)
+    s.settimeout(5)
+    modem = find(s)
+    try:
+        ask(s, modem, 1, UTC_TIME, [(1, struct.pack('<Q', int(time.time() * 1000))),
+                                    (2, struct.pack('<I', 1000))])
+        print('time given')
+    except RuntimeError as e:
+        print('time not given:', e)
+    if len(sys.argv) < 2:
+        return
+    data = open(sys.argv[1], 'rb').read()
+    parts = [data[i:i + 1024] for i in range(0, len(data), 1024)]
+    for n, part in enumerate(parts, 1):
+        ask(s, modem, n + 1, ORBITS, [
+            (1, struct.pack('<I', len(data))), (2, struct.pack('<H', len(parts))),
+            (3, struct.pack('<H', n)), (4, struct.pack('<H', len(part)) + part),
+            (0x10, struct.pack('<I', 0))])
+    print('satellite data given, %d parts' % len(parts))
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (RuntimeError, OSError) as e:
+        sys.exit('satellite data not given: %s' % e)

@@ -1,0 +1,67 @@
+#!/bin/sh
+# Sends the position of the modem's GPS to whoever is connected to /run/gps-nmea.sock.
+# systemd starts one copy for each connection, with the connection as standard output.
+# The GPS is on only while someone is connected.
+#   gps-nmea find     looks for the satellite data this modem accepts (at installation)
+S=/var/lib/gps-nmea
+GIVE=/usr/local/bin/gps-satellites
+
+on() {
+  mmcli -m any --location-set-gps-refresh-rate=1 >/dev/null 2>&1
+  mmcli -m any --location-enable-gps-raw --location-enable-gps-nmea >/dev/null
+}
+off() {
+  trap - EXIT
+  mmcli -m any --location-disable-gps-raw --location-disable-gps-nmea >/dev/null 2>&1
+  mmcli -m any --location-set-gps-refresh-rate=3600 >/dev/null 2>&1
+}
+# Qualcomm's file on where the satellites will be in the next days
+fetch() {
+  for n in 1 2 3; do
+    wget -q -T 20 -O "$S/new" "http://xtrapath$n.izatcloud.net/$1" 2>/dev/null &&
+      [ "$(wc -c < "$S/new")" -gt 10000 ] && return 0
+  done
+  return 1
+}
+
+if [ "$1" = find ]; then
+  mkdir -p $S; rm -f $S/source $S/done
+  trap 'off; rm -f $S/new' EXIT
+  for when in off on; do
+    [ $when = on ] && { on || exit 1; }
+    for f in xtra3grc.bin xtra3gr.bin xtra2.bin xtra.bin; do
+      fetch $f || { echo "$f: not downloaded"; continue; }
+      if r=$($GIVE $S/new 2>&1); then
+        echo "$f, GPS $when: accepted"
+        echo "$f $when" > $S/source; : > $S/done
+        exit 0
+      fi
+      echo "$f, GPS $when: $(echo "$r" | tail -n 1)"
+    done
+  done
+  exit 1
+fi
+
+# The accepted file, at most every 3 days, whether it works or not
+satellites() {
+  read -r file when < $S/source || return 0
+  [ "$when" = "$1" ] && [ -z "$(find $S/done -mtime -3)" ] || return 0
+  : > $S/done
+  fetch "$file" && $GIVE $S/new
+  rm -f $S/new
+}
+
+trap 'off; exit 0' TERM INT HUP PIPE
+trap off EXIT
+[ -f $S/source ] && satellites off >&2
+on || exit 1
+{ $GIVE; [ -f $S/source ] && satellites on; } >&2 &
+while :; do
+  # only sentences with a valid position: GGA with a fix, RMC marked A
+  mmcli -m any --location-get 2>/dev/null | tr -d '\r' |
+    grep -o '\$G[A-Z]\(GGA\|RMC\),.*' |
+    awk -F, '(/GGA/ && $7+0>0 && $3!="" && $5!="") || (/RMC/ && $3=="A" && $4!="" && $6!="") {printf "%s\r\n",$0}'
+  # shows that the line is alive, and notices when nobody listens any more
+  printf '$GPTXT,01,01,02,on*00\r\n' || exit 0
+  sleep 1
+done

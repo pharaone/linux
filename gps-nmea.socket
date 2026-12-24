@@ -1,0 +1,12 @@
+[Unit]
+Description=Position from the modem's GPS, for GeoClue
+
+[Socket]
+ListenStream=/run/gps-nmea.sock
+Accept=yes
+MaxConnections=1
+SocketMode=0660
+SocketGroup=geoclue
+
+[Install]
+WantedBy=sockets.target
