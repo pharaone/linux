@@ -5,11 +5,11 @@
 #   sh install.sh check         only say what is there, changes nothing
 #   sh install.sh download      only download the packages and check them
 set -u
-RELEASE=https://github.com/pharaone/linux/releases/download/markw-setup-1
+RELEASES=https://github.com/pharaone/linux/releases/download
 D=$(cd "$(dirname "$0")" && pwd) || exit 1
 IPA=/etc/libcamera/ipa/softisp
 LOOK=/etc/profile.d/zz-gtk-renderer.sh
-KERNEL=7.4.0-r5; CAMERA=99990.8.0-r103
+KERNEL=7.4.0-r8; CAMERA=99990.8.0-r103
 DT=${DT:-/proc/device-tree/compatible}   # another one only in test.sh
 MODE=${1:-install}
 U=${SUDO_USER:-$(id -un)}; [ "$U" != root ] || U=user
@@ -26,10 +26,10 @@ cameras() { [ "$(cam -l 2>/dev/null | grep -cE 'camera-sensor@(2d|36)')" = 2 ]; 
 
 fetch() {
   mkdir -p "$C" && chmod 700 "$C" && [ -O "$C" ] && [ ! -L "$C" ] || die "cannot use $C"
-  while read -r want name; do
+  while read -r want name release; do
     [ "$(sum "$C/$name")" = "$want" ] && continue
     echo "  $name"
-    wget -q -O "$C/$name" "$RELEASE/$name" || die "could not download $name. Check the network and run this again"
+    wget -q -O "$C/$name" "$RELEASES/$release/$name" || die "could not download $name. Check the network and run this again"
     [ "$(sum "$C/$name")" = "$want" ] || die "$name is damaged or was changed. Run this again"
   done < "$D/packages.txt"
 }
@@ -91,7 +91,7 @@ else
     chown "$U" "$K"; echo "  the old kernel is saved in $K"
   fi
   set --
-  while read -r _ name; do set -- "$@" "$C/$name"; done < "$D/packages.txt"
+  while read -r _ name _; do set -- "$@" "$C/$name"; done < "$D/packages.txt"
   apk add --no-interactive --allow-untrusted "$@" ffmpeg python3 </dev/null || die "the packages were not installed. Do NOT restart, send Claude the text above"
   # Hold the camera packages by their high number, as Nura does, not by checksum
   apk add --no-interactive libcamera libcamera-ipa libcamera-tools </dev/null >/dev/null || warn "the camera packages stay pinned"

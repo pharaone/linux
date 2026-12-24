@@ -120,8 +120,8 @@ minuti vicino a una finestra.
 
 | Parte | Da dove |
 |---|---|
-| Kernel 7.4.0-r5: fotocamere, torcia, video, sospensione | [versione markw-setup-1](https://github.com/pharaone/linux/releases/tag/markw-setup-1), sorgenti nel ramo `7.4.0/markw` |
-| libcamera 99990.8.0-r103: esposizione e autofocus | stessa versione, sorgenti nel ramo `libcamera-markw` |
+| Kernel 7.4.0-r8: fotocamere, torcia, video, sospensione, avvio più rapido | [versione v7.4.0-markw-r8](https://github.com/pharaone/linux/releases/tag/v7.4.0-markw-r8), sorgenti nel ramo `7.4.0/markw` |
+| libcamera 99990.8.0-r103: esposizione e autofocus | [versione markw-setup-1](https://github.com/pharaone/linux/releases/tag/markw-setup-1), sorgenti nel ramo `libcamera-markw` |
 | Colori della fotocamera anteriore | `files/ov5670.yaml` |
 | Colori e autofocus della posteriore | il tuo `markw-private.tar.gz` |
 | GPS nelle app | `files/gps`, dal ramo `gps-markw` |
