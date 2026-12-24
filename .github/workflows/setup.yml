@@ -1,0 +1,16 @@
+# Runs the installer with the real packages in a fresh system.
+name: markw setup
+on:
+  push:
+    branches: [markw-setup]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker run --rm -v "$PWD:/src:ro" alpine:3.25 sh /src/test.sh
