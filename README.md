@@ -12,3 +12,11 @@ with it to them. The patch was written with the help of an AI (Claude).
 - `build.sh`, `test.sh`: build it, then install, update and undo it in a clean
   Alpine 3.25 container. GitHub runs both on every push to this branch.
 - `keys/`: the public key of Nura's package repository, for the test.
+
+Install, from the folder with the three files:
+
+    sudo apk add --allow-untrusted ./libcamera-99990.8.0-r100.apk ./libcamera-ipa-99990.8.0-r100.apk ./libcamera-tools-99990.8.0-r100.apk && sudo apk add libcamera libcamera-ipa libcamera-tools
+
+Go back to Nura's:
+
+    sudo apk add libcamera=99990.8.0-r1 libcamera-ipa=99990.8.0-r1 libcamera-tools=99990.8.0-r1 && sudo apk add libcamera libcamera-ipa libcamera-tools

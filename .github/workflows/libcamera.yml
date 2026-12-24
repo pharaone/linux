@@ -15,7 +15,6 @@ jobs:
       - name: Test
         run: docker run --rm -v "$PWD:/src" alpine:3.25 /src/test.sh
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: libcamera-markw
           path: out/
