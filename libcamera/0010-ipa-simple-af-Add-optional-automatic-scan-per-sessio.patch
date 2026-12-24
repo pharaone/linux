@@ -1,7 +1,7 @@
 From c9af2c3ce5f4504ba76f77dc2b62caeb8eea32a6 Mon Sep 17 00:00:00 2001
 From: Dimitris Vagiakakos <dimitrislinuxos@protonmail.ch>
 Date: Tue, 29 Sep 2026 18:28:03 +0300
-Subject: [PATCH 10/12] ipa: simple: af: Add optional automatic scan per
+Subject: [PATCH 10/15] ipa: simple: af: Add optional automatic scan per
  session
 
 Apps like GNOME Snapshot (via PipeWire) cannot send AfTrigger. With

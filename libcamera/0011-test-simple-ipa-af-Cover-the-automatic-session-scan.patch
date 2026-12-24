@@ -1,7 +1,7 @@
 From ed51c76f15c1a0a1d6a2abd28dd66933fbe16535 Mon Sep 17 00:00:00 2001
 From: Dimitris Vagiakakos <dimitrislinuxos@protonmail.ch>
 Date: Tue, 29 Sep 2026 18:34:57 +0300
-Subject: [PATCH 11/12] test: simple-ipa-af: Cover the automatic session scan
+Subject: [PATCH 11/15] test: simple-ipa-af: Cover the automatic session scan
 
 Signed-off-by: Dimitris Vagiakakos <dimitrislinuxos@protonmail.ch>
 ---

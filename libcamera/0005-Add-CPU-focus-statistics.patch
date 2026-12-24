@@ -1,7 +1,7 @@
 From b15ed2312b72108483c9478e932af81cbc311708 Mon Sep 17 00:00:00 2001
 From: Kostiantyn Andriiuk <konstantin@andriyuk.com>
 Date: Fri, 4 Sep 2026 10:36:22 +0300
-Subject: [PATCH 05/12] Add CPU focus statistics
+Subject: [PATCH 05/15] Add CPU focus statistics
 
 ---
  .../internal/software_isp/meson.build         |   1 +

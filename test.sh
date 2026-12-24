@@ -3,7 +3,7 @@
 # back again. Runs as root in a fresh Alpine container, like the phone's system.
 set -eu
 V=99990.8.0
-R=r101
+R=r102
 P="libcamera libcamera-ipa libcamera-tools"
 cp /src/keys/*.pub /etc/apk/keys/
 sed -i '1i https://mirror.nura.eco/postmarketos/v26.12' /etc/apk/repositories
@@ -38,6 +38,7 @@ free || fail "held at one version"
 files | diff /tmp/files.nura - || fail "other files than Nura's"
 grep -q s5k3l8 /usr/lib/libcamera/ipa/ipa_softisp.so || fail "sensor missing from the ipa"
 grep -q "one-shot AF" /usr/lib/libcamera/ipa/ipa_softisp.so || fail "autofocus missing from the ipa"
+grep -q "when the scene changes" /usr/lib/libcamera/ipa/ipa_softisp.so || fail "refocus missing from the ipa"
 if ldd /usr/bin/cam 2>&1 | grep -i "not found\|error"; then fail "missing libraries"; fi
 cam -l
 

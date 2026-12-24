@@ -1,7 +1,7 @@
 From c8b5905fc5a435726c804fc6391ea2e75aa43f88 Mon Sep 17 00:00:00 2001
 From: Kostiantyn Andriiuk <konstantin@andriyuk.com>
 Date: Fri, 4 Sep 2026 14:19:46 +0300
-Subject: [PATCH 07/12] ipa: simple: advertise AfState control
+Subject: [PATCH 07/15] ipa: simple: advertise AfState control
 
 ---
  src/ipa/softisp/algorithms/af.cpp |  2 ++

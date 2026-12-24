@@ -1,7 +1,7 @@
 From 42055b0473c125b8241ae4a304d5454a2ef30888 Mon Sep 17 00:00:00 2001
 From: Kostiantyn Andriiuk <konstantin@andriyuk.com>
 Date: Fri, 4 Sep 2026 17:38:58 +0300
-Subject: [PATCH 08/12] software: guard late lens callbacks during stop
+Subject: [PATCH 08/15] software: guard late lens callbacks during stop
 
 ---
  .../internal/software_isp/meson.build         |  1 +

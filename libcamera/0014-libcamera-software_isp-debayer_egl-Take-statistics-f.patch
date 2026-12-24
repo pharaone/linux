@@ -1,0 +1,42 @@
+From 430636f65beac66772d1444cd959d753ecad02fd Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 14:36:28 +0000
+Subject: [PATCH 14/15] libcamera: software_isp: debayer_egl: Take statistics
+ from the picture
+
+The GPU debayer gives the whole input frame to SwStatsCpu, but sets a
+statistics window without the position of the picture in it. When the output
+is smaller than the input, the statistics come from the top left corner of
+the frame instead of the picture: exposure, white balance and focus are then
+measured on something that may not even be visible.
+
+Seen on a s5k3l8, where the contrast at 1280x720 did not depend on the
+position of the lens at all.
+
+Pass the complete window, as is already done for quad Bayer sensors.
+---
+ src/libcamera/software_isp/debayer_egl.cpp | 7 ++++---
+ 1 file changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/src/libcamera/software_isp/debayer_egl.cpp b/src/libcamera/software_isp/debayer_egl.cpp
+index df0d9c99..3c8a912f 100644
+--- a/src/libcamera/software_isp/debayer_egl.cpp
++++ b/src/libcamera/software_isp/debayer_egl.cpp
+@@ -351,10 +351,11 @@ int DebayerEGL::configure(const StreamConfiguration &inputCfg,
+ 	}
+ 
+ 	/*
+-	 * Don't pass x,y from window_ since process() already adjusts for it.
+-	 * But crop the window to 2/3 of its width and height for speedup.
++	 * The statistics are read from the whole input frame, so they need the
++	 * position of the window too. The CPU debayer differs: it only passes
++	 * the lines and columns of the window.
+ 	 */
+-	stats_->setWindow(quadBayer_ ? window_ : Rectangle(window_.size()));
++	stats_->setWindow(window_);
+ 
+ 	inputBufferCount_ = inputCfg.bufferCount;
+ 	outputBufferCount_ = outputCfg.bufferCount;
+-- 
+2.43.0
+

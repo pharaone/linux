@@ -1,0 +1,96 @@
+From 58e4abd7a39d5e1c112004f59c3a0f18b956fa40 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 14:36:28 +0000
+Subject: [PATCH 15/15] test: swstats-cpu-focus: Cover statistics of a cropped
+ frame
+
+---
+ test/swstats-cpu-focus.cpp | 53 +++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 52 insertions(+), 1 deletion(-)
+
+diff --git a/test/swstats-cpu-focus.cpp b/test/swstats-cpu-focus.cpp
+index 74cca302..0a08647a 100644
+--- a/test/swstats-cpu-focus.cpp
++++ b/test/swstats-cpu-focus.cpp
+@@ -11,11 +11,15 @@
+ #include <iostream>
+ #include <limits>
+ #include <sys/mman.h>
++#include <unistd.h>
++#include <vector>
+ 
+ #include <libcamera/camera_manager.h>
+ #include <libcamera/formats.h>
++#include <libcamera/framebuffer.h>
+ #include <libcamera/stream.h>
+ 
++#include "libcamera/internal/mapped_framebuffer.h"
+ #include "libcamera/internal/software_isp/swstats_cpu.h"
+ #include "libcamera/internal/software_isp/swstats_cpu_focus.h"
+ 
+@@ -160,6 +164,52 @@ bool checkPacked10Format(CameraManager &cm, const PixelFormat &format)
+ 	return checkSharedStats(stats);
+ }
+ 
++/* A picture cropped from the middle of a larger frame, as the GPU debayer does. */
++bool checkCroppedFrame(CameraManager &cm)
++{
++	SwStatsCpu stats(cm);
++	StreamConfiguration config{};
++	config.pixelFormat = formats::SGRBG10_CSI2P;
++	config.size = Size(32, 32);
++	config.stride = config.size.width * 5 / 4;
++	config.frameSize = config.stride * config.size.height;
++	if (!stats.isValid() || stats.configure(config))
++		return false;
++
++	stats.setWindow(Rectangle(8, 8, 16, 16));
++
++	UniqueFD fd(memfd_create("frame", MFD_CLOEXEC));
++	if (!fd.isValid() || ftruncate(fd.get(), config.frameSize))
++		return false;
++
++	/* The detail is in the middle of the window, the rest is even. */
++	vector<uint8_t> frame(config.frameSize, 128);
++	for (unsigned int y = 12; y < 20; ++y) {
++		for (unsigned int block = 3; block < 5; ++block) {
++			const uint8_t value = (y < 16) == (block == 3) ? 0 : 255;
++			for (unsigned int x = 0; x < 4; ++x)
++				frame[y * config.stride + block * 5 + x] = value;
++		}
++	}
++	if (write(fd.get(), frame.data(), frame.size()) !=
++	    static_cast<ssize_t>(frame.size()))
++		return false;
++
++	FrameBuffer::Plane plane;
++	plane.fd = SharedFD(std::move(fd));
++	plane.offset = 0;
++	plane.length = config.frameSize;
++	const vector<FrameBuffer::Plane> planes{ plane };
++	FrameBuffer buffer(planes);
++	MappedFrameBuffer mapped(&buffer, MappedFrameBuffer::MapFlag::Read);
++	if (!mapped.isValid())
++		return false;
++
++	stats.processFrame(0, 0, mapped);
++
++	return checkSharedStats(stats);
++}
++
+ class SwStatsCpuFocusTest : public Test
+ {
+ protected:
+@@ -298,7 +348,8 @@ protected:
+ 		    !checkUnpackedFormat<uint16_t>(cm, formats::SBGGR10, 1023) ||
+ 		    !checkUnpackedFormat<uint16_t>(cm, formats::SBGGR12, 4095) ||
+ 		    !checkPacked10Format(cm, formats::SBGGR10_CSI2P) ||
+-		    !checkPacked10Format(cm, formats::SGBRG10_CSI2P)) {
++		    !checkPacked10Format(cm, formats::SGBRG10_CSI2P) ||
++		    !checkCroppedFrame(cm)) {
+ 			cerr << "SwStatsCpu Bayer integration failed" << endl;
+ 			return TestFail;
+ 		}
+-- 
+2.43.0
+
