@@ -5,6 +5,7 @@
  */
 #include <linux/clk.h>
 #include <linux/module.h>
+#include <linux/of.h>
 #include <linux/platform_device.h>
 #include <linux/pm_runtime.h>
 #include <linux/slab.h>
@@ -574,8 +575,14 @@ vdec_decoder_cmd(struct file *file, void *fh, struct v4l2_decoder_cmd *cmd)
 		 * avoids misapplying this quirk and breaking VP9 decode on SC7280.
 		 */
 
-		if ((IS_IRIS2(inst->core) && is_fw_rev_or_older(inst->core, 1, 0, 87)) ||
-		    IS_V3(inst->core))
+		/*
+		 * MSM8953 firmware (VIDEO.VE.4.2) never completes the drain for
+		 * a NULL EOS address, although it is HFI v3: give it the dummy one.
+		 */
+		if (of_device_is_compatible(inst->core->dev->of_node, "qcom,msm8953-venus"))
+			fdata.device_addr = 0xdeadb000;
+		else if ((IS_IRIS2(inst->core) && is_fw_rev_or_older(inst->core, 1, 0, 87)) ||
+			 IS_V3(inst->core))
 			fdata.device_addr = 0;
 		else
 			fdata.device_addr = 0xdeadb000;

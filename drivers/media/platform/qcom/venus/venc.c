@@ -5,6 +5,7 @@
  */
 #include <linux/clk.h>
 #include <linux/module.h>
+#include <linux/of.h>
 #include <linux/platform_device.h>
 #include <linux/pm_runtime.h>
 #include <linux/slab.h>
@@ -548,7 +549,9 @@ venc_encoder_cmd(struct file *file, void *fh, struct v4l2_encoder_cmd *cmd)
 
 		fdata.buffer_type = HFI_BUFFER_INPUT;
 		fdata.flags |= HFI_BUFFERFLAG_EOS;
-		if (IS_V3(inst->core))
+		/* MSM8953 firmware needs a non-NULL EOS address, see vdec.c */
+		if (IS_V3(inst->core) &&
+		    !of_device_is_compatible(inst->core->dev->of_node, "qcom,msm8953-venus"))
 			fdata.device_addr = 0;
 		else
 			fdata.device_addr = 0xdeadb000;
