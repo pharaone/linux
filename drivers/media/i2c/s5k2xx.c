@@ -107,6 +107,9 @@ struct s5k2xx_mode {
 
 	u32 link_freq_index;
 
+	/* Pixels read per second, if it does not follow from the link */
+	u64 pixel_rate;
+
 	/* Area of the pixel array read in this mode, if known */
 	struct v4l2_rect crop;
 
@@ -776,6 +779,9 @@ static const struct reg_sequence s5k3l8_mode_1280x720_regs[] = {
 	{0x30C0, 0x0300},
 };
 
+/* 24 MHz / 6 * 177 / 5, four pixels per clock */
+#define S5K3L8_PIXEL_RATE	566400000ULL
+
 static const struct s5k2xx_mode s5k3l8_modes[] = {
 	{
 		.width = 4208,
@@ -785,6 +791,7 @@ static const struct s5k2xx_mode s5k3l8_modes[] = {
 		.fll_min = 3250,
 		.llp = 5808,
 		.link_freq_index = S5K2XX_LINK_FREQ_562MHZ_INDEX,
+		.pixel_rate = S5K3L8_PIXEL_RATE,
 		.crop = { 8, 8, 4208, 3120 },
 		.regs = s5k3l8_mode_4208x3120_regs,
 		.num_regs = ARRAY_SIZE(s5k3l8_mode_4208x3120_regs),
@@ -796,6 +803,7 @@ static const struct s5k2xx_mode s5k3l8_modes[] = {
 		.fll_min = 812,
 		.llp = 5808,
 		.link_freq_index = S5K2XX_LINK_FREQ_562MHZ_INDEX,
+		.pixel_rate = S5K3L8_PIXEL_RATE,
 		/* 3x3 subsampling */
 		.crop = { 192, 488, 3840, 2160 },
 		.regs = s5k3l8_mode_1280x720_regs,
@@ -923,6 +931,9 @@ static const struct v4l2_ctrl_ops s5k2xx_ctrl_ops = {
 static s64 calc_pixel_rate(const struct s5k2xx_mode *mode)
 {
 	u64 pixel_rate = link_freq_menu_items[mode->link_freq_index] * 2 * S5K2XX_DATA_LANES;
+
+	if (mode->pixel_rate)
+		return mode->pixel_rate;
 
 	do_div(pixel_rate, S5K2XX_MAX_COLOR_DEPTH);
 
