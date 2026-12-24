@@ -21,6 +21,9 @@ Checked on one Redmi 4 Prime (Atmel touchscreen) running Nura:
   for this camera, so focus is manual
 - The actuator driver is for O-Film camera modules. Others are left alone: their
   cameras should work, without focus control
+- r4 (cameras): the front camera no longer turns black at 1920x1080 (wrong gain
+  format in that sensor mode), and the exposure times of the rear camera are
+  right. On the phone both cameras work at 1920x1080
 - Not checked yet: speaker output, Bluetooth, modem
 
 ## Differences from the upstream fork
@@ -68,6 +71,6 @@ The scripts in `packaging/markw/ci` also work by hand:
 
 ## Install
 
-    sudo apk add --allow-untrusted ./linux-postmarketos-qcom-msm8953-7.4.0-r3.apk
+    sudo apk add --allow-untrusted ./linux-postmarketos-qcom-msm8953-7.4.0-r4.apk
 
 Back up `/boot` and `/usr/lib/modules` first.
