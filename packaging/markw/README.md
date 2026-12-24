@@ -24,6 +24,11 @@ Checked on one Redmi 4 Prime (Atmel touchscreen) running Nura:
 - r4 (cameras): the front camera no longer turns black at 1920x1080 (wrong gain
   format in that sensor mode), and the exposure times of the rear camera are
   right. On the phone both cameras work at 1920x1080
+- r5 (from other msm8953 phones): the rear LED works as a torch (`white:flash`,
+  at most 50 mA per channel), and hardware video decoding gets to the end of a
+  stream. On the phone 10 of 10 H.264 test clips decoded completely, at 720p and
+  1080p. The notification LED driver no longer writes to the chip while it is
+  off. The hardware video encoder is not tested: it hangs on a similar phone
 - Not checked yet: speaker output, Bluetooth, modem
 
 ## Differences from the upstream fork
@@ -36,6 +41,10 @@ Checked on one Redmi 4 Prime (Atmel touchscreen) running Nura:
   deferred USB role notifications and debounced role changes, I2C transfers
   refused while suspended, and two `pmi8994_fg` fixes. Without them a Redmi 4
   Prime froze on its first sleep.
+- Torch driver by Kostiantyn Andriiuk, from
+  [postmarketos-xiaomi-vince](https://github.com/kotXio/postmarketos-xiaomi-vince).
+  Venus and aw2013 fixes by Dimitris Vagiakakos, from
+  [mi-max2-oxygen-msm8953-nura-drivers](https://github.com/sv1sjp/mi-max2-oxygen-msm8953-nura-drivers).
 - `packaging/markw` holds the config and the build script. The config comes
   from the Nura 7.1.3 package, updated to 7.4 and built with Clang and kernel
   CFI, without BTF. On top of it, MGLRU, Landlock, `FORTIFY_SOURCE`, hardened
@@ -71,6 +80,6 @@ The scripts in `packaging/markw/ci` also work by hand:
 
 ## Install
 
-    sudo apk add --allow-untrusted ./linux-postmarketos-qcom-msm8953-7.4.0-r4.apk
+    sudo apk add --allow-untrusted ./linux-postmarketos-qcom-msm8953-7.4.0-r5.apk
 
 Back up `/boot` and `/usr/lib/modules` first.

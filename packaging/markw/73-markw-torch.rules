@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# From https://github.com/sv1sjp/mi-max2-oxygen-msm8953-nura-drivers
+# The rear LED is "white:flash" for the torch toggle of Phosh. Keep feedbackd
+# from blinking it for notifications: the phone has its own LED for that.
+SUBSYSTEM=="leds", KERNEL=="white:flash", ENV{FEEDBACKD_TYPE}="", RUN=""
