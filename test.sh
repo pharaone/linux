@@ -48,4 +48,5 @@ echo "== again"
 run | tee /tmp/log
 grep -q "already installed" /tmp/log || fail "installed twice"
 [ "$(wc -l < /home/user/.ssh/authorized_keys)" = 1 ] || fail "SSH key added twice"
+[ "$(grep -c "markw lists start" /home/user/.config/gtk-4.0/gtk.css)" = 1 ] || fail "the list style is not there once"
 echo "TEST OK"

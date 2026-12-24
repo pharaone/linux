@@ -125,7 +125,7 @@ minuti vicino a una finestra.
 | Colori della fotocamera anteriore | `files/ov5670.yaml` |
 | Colori e autofocus della posteriore | il tuo `markw-private.tar.gz` |
 | GPS nelle app | `files/gps`, dal ramo `gps-markw` |
-| Interfaccia disegnata dal chip grafico, senza ombre, angoli squadrati | `files/uifix.sh` |
+| Interfaccia disegnata dal chip grafico, senza ombre, angoli squadrati, liste più leggere | `files/uifix.sh` |
 | ffmpeg, le tue app e LibreOffice | i server di Nura, Alpine e Flathub |
 
 I pacchetti sono controllati con le impronte in `packages.txt`. Il kernel di prima viene
