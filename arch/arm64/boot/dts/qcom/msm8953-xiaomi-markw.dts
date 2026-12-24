@@ -291,6 +291,14 @@
 	regulator-min-microvolt = <1200000>;
 };
 
+&pmi8950_flash_led {
+	qcom,torch-max-microamp = <50000>;
+	/* Phosh's torch toggle looks for "*:flash" */
+	label = "white:flash";
+
+	status = "okay";
+};
+
 &pmi8950_haptics {
 	qcom,actuator-type = <HAP_TYPE_ERM>;
 	qcom,brake-pattern = <0x3 0x3 0x0 0x0>;
