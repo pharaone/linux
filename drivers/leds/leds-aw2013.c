@@ -163,6 +163,14 @@ static int aw2013_brightness_set(struct led_classdev *cdev,
 		ret = aw2013_chip_enable(led->chip);
 		if (ret)
 			goto error;
+	} else if (!led->chip->enabled) {
+		/*
+		 * The chip is powered off, so all LEDs are off already. Writing
+		 * to it would fail (no ACK without vcc), e.g. while the pattern
+		 * trigger holds brightness 0.
+		 */
+		ret = 0;
+		goto error;
 	}
 
 	num = led->num;
