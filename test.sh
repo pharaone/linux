@@ -10,9 +10,22 @@ printf 'ID="nura"\nVERSION_ID="v26.12"\nPRETTY_NAME="Nura v26.12"\n' > /etc/os-r
 apk update -q
 apk add -q libcamera libcamera-tools
 mkdir -p /boot/extlinux "/usr/lib/modules/$(uname -r)"
-echo test > /boot/initramfs; echo test > /boot/extlinux/extlinux.conf
+echo test > /boot/extlinux/extlinux.conf
+# Nura has one /usr/lib, Alpine still has a /lib of its own
+[ -e /lib/modules ] || ln -s /usr/lib/modules /lib/modules
 printf 'xiaomi,markw\0qcom,msm8953\0' > /tmp/dt
 adduser -D user
+# Nura's mkinitfs does this after each new kernel. The first copy stands for the
+# kernel that Nura comes with
+echo old > /boot/initramfs; echo old > /boot/msm8953-xiaomi-markw.dtb
+mkdir -p /etc/apk/commit_hooks.d
+cat > /etc/apk/commit_hooks.d/mkinitfs <<'H'
+#!/bin/sh
+[ "$1" = post-commit ] || exit 0
+f=$(find /boot/dtbs* -name msm8953-xiaomi-markw.dtb 2>/dev/null)
+[ -z "$f" ] || { cp "$f" /boot/; echo new > /boot/initramfs; }
+H
+chmod +x /etc/apk/commit_hooks.d/mkinitfs
 W=$(mktemp -d); echo "test only" > "$W/s5k3l8.yaml"; echo nmap > "$W/world"; echo "ssh-ed25519 TEST" > "$W/authorized_keys"
 tar czf /home/user/markw-private.tar.gz -C "$W" .
 run() { DT=/tmp/dt SUDO_USER=user sh /src/install.sh "$@"; }
