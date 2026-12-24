@@ -29,6 +29,13 @@ Checked on one Redmi 4 Prime (Atmel touchscreen) running Nura:
   stream. On the phone 10 of 10 H.264 test clips decoded completely, at 720p and
   1080p. The notification LED driver no longer writes to the chip while it is
   off. The hardware video encoder is not tested: it hangs on a similar phone
+- r8: built with Clang 23.1.8 and ThinLTO. On the phone it is as fast as r5.
+  KFENCE looks for memory errors at a low rate, and hibernation, kexec, the old
+  BSD terminals and the automatic loading of line disciplines are off.
+  A lost I2C transfer no longer blocks its driver for 15 seconds: when the
+  display started before the touchscreen, the boot waited that long. On the
+  phone 6 of 6 boots took 28 to 31 seconds, instead of 41 to 46 for the slow
+  ones; only one of the 6 had the order that used to be slow
 - Not checked yet: speaker output, Bluetooth, modem
 
 ## Differences from the upstream fork
@@ -56,7 +63,11 @@ Checked on one Redmi 4 Prime (Atmel touchscreen) running Nura:
 Needs Clang and LLD 19.1.3 or later. `LLVM` picks the version, as in
 `Documentation/kbuild/llvm.rst`:
 
-    LLVM=-20 packaging/markw/build.sh ../out-markw
+    LLVM=-23 packaging/markw/build.sh ../out-markw
+
+The packages are built with Clang 23.1.8 from the LLVM project's own release,
+which `packaging/markw/ci/install-tools.sh` downloads. The link with ThinLTO
+takes a few minutes.
 
 ## Automatic builds
 
@@ -80,6 +91,6 @@ The scripts in `packaging/markw/ci` also work by hand:
 
 ## Install
 
-    sudo apk add --allow-untrusted ./linux-postmarketos-qcom-msm8953-7.4.0-r5.apk
+    sudo apk add --allow-untrusted ./linux-postmarketos-qcom-msm8953-7.4.0-r8.apk
 
 Back up `/boot` and `/usr/lib/modules` first.

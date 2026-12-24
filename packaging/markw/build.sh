@@ -2,7 +2,7 @@
 # Build the markw kernel and pack it as an apk for Nura / postmarketOS.
 # Usage: packaging/markw/build.sh [output directory]
 # Needs: clang + lld >= 19.1.3, rustc + rust-src, bindgen, dtc, kmod, apk-tools >= 3
-# LLVM selects the toolchain as in Documentation/kbuild/llvm.rst (e.g. LLVM=-20)
+# LLVM selects the toolchain as in Documentation/kbuild/llvm.rst (e.g. LLVM=-23)
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -14,7 +14,7 @@ pkg="$out/pkg"
 
 flavor=postmarketos-qcom-msm8953
 ver=${PKGVER:-7.4.0}
-rel=${PKGREL:-5}
+rel=${PKGREL:-8}
 jobs=${JOBS:-$(nproc)}
 APK=${APK:-apk}
 export ARCH=arm64 LLVM="${LLVM:-1}"
