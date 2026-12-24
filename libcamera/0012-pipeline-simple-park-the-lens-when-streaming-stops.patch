@@ -1,0 +1,134 @@
+From 4b202c0a826732f871d78c8aeb42b348b4041dbb Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 14:09:39 +0000
+Subject: [PATCH 12/12] pipeline: simple: park the lens when streaming stops
+
+A voice coil draws current for as long as it holds a position. The lens
+device is kept open by the camera manager, and PipeWire keeps the camera
+manager alive all the time, so after the first scan the coil would stay
+powered until the session ends.
+
+Send the lens to the kernel default position when the camera stops, unless
+it was never moved. The next session starts with a new scan anyway.
+---
+ .../libcamera/internal/simple_pipeline_lens.h |  4 ++++
+ src/libcamera/pipeline/simple/simple.cpp      |  8 ++++++++
+ src/libcamera/simple_pipeline_lens.cpp        | 19 +++++++++++++++++++
+ test/simple-pipeline-lens.cpp                 | 18 ++++++++++++++++++
+ 4 files changed, 49 insertions(+)
+
+diff --git a/include/libcamera/internal/simple_pipeline_lens.h b/include/libcamera/internal/simple_pipeline_lens.h
+index efb8e153..df1051e8 100644
+--- a/include/libcamera/internal/simple_pipeline_lens.h
++++ b/include/libcamera/internal/simple_pipeline_lens.h
+@@ -31,6 +31,9 @@ public:
+ 	/* The frame identifies the statistics decision that caused the command. */
+ 	int setPosition(uint32_t frame, int32_t position);
+ 
++	/* Release the lens to the kernel default position after streaming. */
++	int park();
++
+ 	void reset();
+ 	void resetSession();
+ 
+@@ -43,6 +46,7 @@ private:
+ 	bool enabled_ = false;
+ 	int32_t minimum_ = 0;
+ 	int32_t maximum_ = 0;
++	int32_t parkPosition_ = 0;
+ 	SetPosition setPosition_;
+ 
+ 	std::optional<uint32_t> lastFrame_;
+diff --git a/src/libcamera/pipeline/simple/simple.cpp b/src/libcamera/pipeline/simple/simple.cpp
+index 6455d253..e69cd19c 100644
+--- a/src/libcamera/pipeline/simple/simple.cpp
++++ b/src/libcamera/pipeline/simple/simple.cpp
+@@ -1825,6 +1825,14 @@ void SimplePipelineHandler::stopDevice(Camera *camera)
+ 	data->clearIncompleteRequests();
+ 	data->conversionBuffers_.clear();
+ 
++	/*
++	 * The lens device stays open for as long as the camera manager runs,
++	 * so a voice coil would draw current until then if it was not released.
++	 */
++	int ret = data->lens_.park();
++	if (ret)
++		LOG(SimplePipeline, Warning)
++			<< "Failed to park the lens: " << ret;
+ 	data->lens_.resetSession();
+ 	releasePipeline(data);
+ }
+diff --git a/src/libcamera/simple_pipeline_lens.cpp b/src/libcamera/simple_pipeline_lens.cpp
+index 418289c1..f961bfa7 100644
+--- a/src/libcamera/simple_pipeline_lens.cpp
++++ b/src/libcamera/simple_pipeline_lens.cpp
+@@ -50,6 +50,10 @@ int SimplePipelineLens::configure(const ControlInfoMap &kernelControls,
+ 	if (!setPosition)
+ 		return -EINVAL;
+ 
++	parkPosition_ = kernelMinimum;
++	if (info.def().type() == ControlTypeInteger32 && !info.def().isArray())
++		parkPosition_ = info.def().get<int32_t>();
++
+ 	enabled_ = true;
+ 	minimum_ = minimum;
+ 	maximum_ = maximum;
+@@ -96,11 +100,26 @@ int SimplePipelineLens::setPosition(uint32_t frame, int32_t position)
+ 	return ret;
+ }
+ 
++int SimplePipelineLens::park()
++{
++	/* Leave alone a lens that was never moved, or that is parked already. */
++	if (!enabled_ || !lastRequestedPosition_)
++		return 0;
++
++	int ret = setPosition_(parkPosition_);
++	if (ret > 0)
++		ret = -EIO;
++
++	resetSession();
++	return ret;
++}
++
+ void SimplePipelineLens::reset()
+ {
+ 	enabled_ = false;
+ 	minimum_ = 0;
+ 	maximum_ = 0;
++	parkPosition_ = 0;
+ 	setPosition_ = {};
+ 	resetSession();
+ }
+diff --git a/test/simple-pipeline-lens.cpp b/test/simple-pipeline-lens.cpp
+index 53182711..8a59f7cd 100644
+--- a/test/simple-pipeline-lens.cpp
++++ b/test/simple-pipeline-lens.cpp
+@@ -162,6 +162,24 @@ protected:
+ 			return TestFail;
+ 		}
+ 
++		if (lens.park() || writes != 5 || writtenPosition != 0 ||
++		    lens.position() || !lens.enabled()) {
++			cerr << "Parking did not release the lens" << endl;
++			return TestFail;
++		}
++
++		if (lens.park() || writes != 5) {
++			cerr << "A parked lens was moved again" << endl;
++			return TestFail;
++		}
++
++		failWrite = true;
++		if (lens.setPosition(1, 300) != -EIO || writes != 6 ||
++		    lens.park() != -EIO || writes != 7) {
++			cerr << "Parking after a failed write is wrong" << endl;
++			return TestFail;
++		}
++
+ 		lens.reset();
+ 		if (lens.enabled() || lens.position() ||
+ 		    lens.setPosition(2, 300) != -ENODEV) {
+-- 
+2.43.0
+

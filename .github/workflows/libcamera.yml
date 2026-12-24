@@ -1,7 +1,7 @@
 name: libcamera markw
 on:
   push:
-    branches: [libcamera-markw]
+    branches: [libcamera-markw, libcamera-autofocus]
 permissions:
   contents: read
 jobs:

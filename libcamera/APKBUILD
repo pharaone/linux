@@ -3,7 +3,7 @@ maintainer="Robert Mader <robert.mader@collabora.com>"
 pkgname=libcamera
 _pkgver=0.8.0
 pkgver=9999$_pkgver
-pkgrel=100
+pkgrel=101
 pkgdesc="Linux camera framework"
 url="https://libcamera.org/"
 arch="all"
@@ -62,6 +62,15 @@ source="https://gitlab.freedesktop.org/camera/libcamera/-/archive/v$_pkgver/libc
 	0001-libcamera-software_isp-Allow-limiting-output-sizes.patch
 	0002-libcamera-Add-quad-Bayer-CFA-layout-support.patch
 	0003-ipa-libipa-Add-support-for-the-Samsung-S5K3L8-sensor.patch
+	0004-pipeline-simple-add-guarded-raw-lens-plumbing.patch
+	0005-Add-CPU-focus-statistics.patch
+	0006-Add-bounded-Simple-IPA-autofocus.patch
+	0007-ipa-simple-advertise-AfState-control.patch
+	0008-software-guard-late-lens-callbacks-during-stop.patch
+	0009-ipa-simple-guard-malformed-sensor-controls.patch
+	0010-ipa-simple-af-Add-optional-automatic-scan-per-sessio.patch
+	0011-test-simple-ipa-af-Cover-the-automatic-session-scan.patch
+	0012-pipeline-simple-park-the-lens-when-streaming-stops.patch
 	qcam.desktop
 	$_tuning_files
 	"
@@ -171,6 +180,15 @@ sha512sums="
 e255545cdc1d3d0e68fd40c504d2c2a24ec9a89de9e26842e05cc6046cf79615be87b0b9f80a3637b1f130c0404ff5e0f7df5136334b05c1d4e24e3290738223  0001-libcamera-software_isp-Allow-limiting-output-sizes.patch
 7918e3e2eed6ea6413936c30c88b752ba7c2da568c75236b2f5740e311b7b16fc6b4cc21413f4751af252843d0b98ad45ca41033e65686a9e9cdfa8d05f467c2  0002-libcamera-Add-quad-Bayer-CFA-layout-support.patch
 b0f958e97974165153c801869d9f63ee252d4b9aefbe01f547e19314c468551b4e9d7a48b4258b48880df918e87fe42c9fb559ced17e8435179adec3b4d8a2c0  0003-ipa-libipa-Add-support-for-the-Samsung-S5K3L8-sensor.patch
+5051aa217dbe56455e6ed46e57584e0e0cf785ef1f370e7d632043608cbccb52f0aeaf7fd5c63243dd163c6615a5f41d3ef7bfef3ad6905d599a312010861b0f  0004-pipeline-simple-add-guarded-raw-lens-plumbing.patch
+51349ba9038c076dfd7ee608c7d4169dcaff41761667459d2d57d004eb382910ed77ba95bc41a03002d4ea972066942809b41bd029f4742ddfecf518653b3883  0005-Add-CPU-focus-statistics.patch
+74a493bced57f7166fe319af7e97f27a07f4f755581203bc938ba3869eeb9eabae2806d568e808fb85df6bdc3ecd94d45e5cb7824e184a1388c3b0104db98605  0006-Add-bounded-Simple-IPA-autofocus.patch
+ab1a592a8a0c70f7c729bd9a51c76379da63b6b0e6b98a685cf2c2a4fecc6acb66fd6489b181fbcf31a43361b0dc4c7e44f244852d8964a8a827fdb25e8a6b01  0007-ipa-simple-advertise-AfState-control.patch
+b1637755da124ca7f4057b71498946bff6a119540136349143ceef5cc81bbd55ce180a2c792f38b32aadafb07030b4a65e84915f1d00b38bf78d2edac4fc317d  0008-software-guard-late-lens-callbacks-during-stop.patch
+e94c17bf550358639951c32a0d380788329dc9daffe30cf027c6300c62c32791316246fc737ee4f7e8a398a29d1ca944728eaac80614fd5d3bfd4beecf222030  0009-ipa-simple-guard-malformed-sensor-controls.patch
+af1da50cc05d3435c396af50e81b41cdfb1f6a62fd3bdfb048caaaa3dc21cec27b7069ff87d74868077a060fdb4b74418518ba9ed64d73a0217f028e1c211763  0010-ipa-simple-af-Add-optional-automatic-scan-per-sessio.patch
+c86d0d75aaffbb851dcce879d6f093ba32055d1213558fd7fff49f38c4259f3a4a3ae534457cdb445956440d881f03977f9c17016e047fa2e6ceea55aa268305  0011-test-simple-ipa-af-Cover-the-automatic-session-scan.patch
+1673b38740b079586d8da8b6a262762cf88f530d47c2707b1993a45a105ff396ad6806af38b7eb578ba0ef4596168f1fd76a9835b8711d7597ff3205eb5fca9e  0012-pipeline-simple-park-the-lens-when-streaming-stops.patch
 22167a4eceb6d1b40b0b7c45fdf116c71684f5340de7f767535cb8e160ad9d2ae0f00cb3d461f73a344520a48a4641cf46226841d78bee06bfbfd2a91337f754  qcam.desktop
 926933ed5aa6bc005471d8ddbbf49afaeb5034ac776c78bcba6655adc05b68be858923aac7887f8a8451a424113ed4d11c78856229a728abf031ebe747684e14  hi846.yaml
 4942edd551dcf51630246f71e600c17760d3574d5d45e5530d6cfeefe2c9ab1a812fbe220f8e89d92e19a499c592b2507c801ca4eb74cd15fcecb60bff5c650b  imx355.yaml

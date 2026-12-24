@@ -3,6 +3,7 @@
 # back again. Runs as root in a fresh Alpine container, like the phone's system.
 set -eu
 V=99990.8.0
+R=r101
 P="libcamera libcamera-ipa libcamera-tools"
 cp /src/keys/*.pub /etc/apk/keys/
 sed -i '1i https://mirror.nura.eco/postmarketos/v26.12' /etc/apk/repositories
@@ -18,7 +19,7 @@ free() { grep '^libcamera' /etc/apk/world; ! grep -q '^libcamera.*[=<>~]' /etc/a
 fail() { echo "FAILED: $*"; exit 1; }
 # the commands given in the README
 install() {
-	apk add --allow-untrusted ./libcamera-$V-r100.apk ./libcamera-ipa-$V-r100.apk ./libcamera-tools-$V-r100.apk &&
+	apk add --allow-untrusted ./libcamera-$V-$R.apk ./libcamera-ipa-$V-$R.apk ./libcamera-tools-$V-$R.apk &&
 	apk add $P
 }
 undo() { apk add libcamera=$V-r1 libcamera-ipa=$V-r1 libcamera-tools=$V-r1 && apk add $P; }
@@ -30,18 +31,19 @@ files > /tmp/files.nura
 
 echo "== this one"
 cd /src/out
-sha256sum libcamera-$V-r100.apk libcamera-ipa-$V-r100.apk libcamera-tools-$V-r100.apk
+sha256sum libcamera-$V-$R.apk libcamera-ipa-$V-$R.apk libcamera-tools-$V-$R.apk
 install
-at $V-r100 || fail "not installed"
+at $V-$R || fail "not installed"
 free || fail "held at one version"
 files | diff /tmp/files.nura - || fail "other files than Nura's"
 grep -q s5k3l8 /usr/lib/libcamera/ipa/ipa_softisp.so || fail "sensor missing from the ipa"
+grep -q "one-shot AF" /usr/lib/libcamera/ipa/ipa_softisp.so || fail "autofocus missing from the ipa"
 if ldd /usr/bin/cam 2>&1 | grep -i "not found\|error"; then fail "missing libraries"; fi
 cam -l
 
 echo "== apk upgrade keeps it"
 apk upgrade 2>&1 | tail -3
-at $V-r100 || fail "lost in an upgrade"
+at $V-$R || fail "lost in an upgrade"
 
 echo "== a newer version from Nura replaces it"
 mkdir -p /tmp/new/aarch64; cd /tmp/new/aarch64
@@ -52,7 +54,7 @@ for p in ipa tools; do
 done
 apk mkndx -q --allow-untrusted -o APKINDEX.adb *.apk
 apk upgrade --simulate --allow-untrusted -X /tmp/new/aarch64/APKINDEX.adb 2>&1 | tee /tmp/sim
-[ "$(grep -c "Upgrading libcamera.*r100 -> 99990.8.1-r0" /tmp/sim)" = 3 ] || fail "a newer version is not taken"
+[ "$(grep -c "Upgrading libcamera.*$R -> 99990.8.1-r0" /tmp/sim)" = 3 ] || fail "a newer version is not taken"
 
 echo "== undo"
 undo
@@ -63,6 +65,6 @@ apk upgrade 2>&1 | tail -1
 at $V-r1 || fail "undo did not last"
 
 echo "== apk upgrade -a also goes back to Nura's"
-cd /src/out; install >/dev/null; at $V-r100
+cd /src/out; install >/dev/null; at $V-$R
 apk upgrade -a 2>&1 | grep libcamera
 echo "TEST OK"
