@@ -82,11 +82,11 @@ jobs:
           packaging/markw/ci/merge-stable.sh 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
           test "$(make -s kernelversion)" = "$KVER"
       - name: Install the tools
-        run: packaging/markw/ci/install-tools.sh "$RUNNER_TEMP/apk-tools"
+        run: packaging/markw/ci/install-tools.sh "$RUNNER_TEMP/apk-tools" "$RUNNER_TEMP/llvm"
       - name: Build
         env:
-          LLVM: '-20'
-          LIBCLANG_PATH: /usr/lib/llvm-20/lib
+          LLVM: ${{ runner.temp }}/llvm/bin/
+          LIBCLANG_PATH: ${{ runner.temp }}/llvm/lib
           KCFLAGS: -Wincompatible-function-pointer-types-strict -Wcast-function-type-strict
           KBUILD_BUILD_USER: markw
           KBUILD_BUILD_HOST: github
