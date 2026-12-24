@@ -11,13 +11,17 @@ Checked on one Redmi 4 Prime (Atmel touchscreen) running Nura:
 - Detected by the kernel: touchscreen, haptics, sound card, headset jack,
   CPU frequency scaling (652 MHz to 2.0 GHz)
 - Sleep: 16 of 16 short s2idle cycles over two boots (11 on r1, 5 on r2),
-  woken by the RTC and by the power key. Long sleeps are still to be tested
+  woken by the RTC and by the power key. On r3, one night of 6 h 52 min without
+  a wakeup, with the battery going from 96% to 87%
 - r2 (Clang, CFI, hardening): boots with no CFI, usercopy or fortify reports
 - r3 (rear camera): lens actuator driver, crop rectangles, and dma-buf memory
   from the system heap, as full size photos do not fit in the 32 MB CMA area.
-  Tested in QEMU with a simulated actuator, not on the phone yet. libcamera
-  0.8.0 has no autofocus for this camera, so focus is manual
-- Not checked yet: speaker output, Bluetooth, modem, cameras
+  On the phone the lens follows its control and focuses from the background to
+  close objects, and photos of 4200x3120 work. libcamera 0.8.0 has no autofocus
+  for this camera, so focus is manual
+- The actuator driver is for O-Film camera modules. Others are left alone: their
+  cameras should work, without focus control
+- Not checked yet: speaker output, Bluetooth, modem
 
 ## Differences from the upstream fork
 
