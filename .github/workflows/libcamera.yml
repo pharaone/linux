@@ -1,0 +1,21 @@
+name: libcamera markw
+on:
+  push:
+    branches: [libcamera-markw]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker run --rm -v "$PWD:/src" alpine:3.25 /src/build.sh
+      - name: Test
+        run: docker run --rm -v "$PWD:/src" alpine:3.25 /src/test.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: libcamera-markw
+          path: out/
