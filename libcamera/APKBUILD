@@ -3,7 +3,7 @@ maintainer="Robert Mader <robert.mader@collabora.com>"
 pkgname=libcamera
 _pkgver=0.8.0
 pkgver=9999$_pkgver
-pkgrel=102
+pkgrel=103
 pkgdesc="Linux camera framework"
 url="https://libcamera.org/"
 arch="all"
@@ -74,6 +74,7 @@ source="https://gitlab.freedesktop.org/camera/libcamera/-/archive/v$_pkgver/libc
 	0013-ipa-softisp-af-Scan-again-when-the-scene-changes.patch
 	0014-libcamera-software_isp-debayer_egl-Take-statistics-f.patch
 	0015-test-swstats-cpu-focus-Cover-statistics-of-a-cropped.patch
+	0016-ipa-softisp-Keep-the-exposure-still-during-a-focus-s.patch
 	qcam.desktop
 	$_tuning_files
 	"
@@ -195,6 +196,7 @@ c1493dedaa4dc6bb47d3481ccfd2d94c59ad32df916ad748968ad7c8eccb9da56318fa4a48d2941d
 7d2c4bb9533c99b0df2804d3cbda54612591cbefd2b9a3e8ebbca0b3d8b004bdfc2bcd6553bd6c08f343cd839863269d1df5ea0c301a4b2f132b2502bf335f7b  0013-ipa-softisp-af-Scan-again-when-the-scene-changes.patch
 91009ad1b457326e4266c67803f5da86ef6fb9fdc301b07a99ade9b040cc584504dfde4e2a0eed5eacdba90b192574987b4b6036f87669041d4f66b030676651  0014-libcamera-software_isp-debayer_egl-Take-statistics-f.patch
 7ac7daddbf96a41df4096cb080a90cf7335f5b13f4a3d3598b4609713c030b1c5ec3000330498f6f4dab22beaf5f9936070090e8d3b9a226605cb86c2f36d183  0015-test-swstats-cpu-focus-Cover-statistics-of-a-cropped.patch
+da83d80fd70d3e6a619a6bac558c90f2e15f8ed9ff4c6badaf11fadb0d656baff397951af905232efd56cfbd9fc99951dd54597d1830e6abec1f1f90f9b9b8a3  0016-ipa-softisp-Keep-the-exposure-still-during-a-focus-s.patch
 22167a4eceb6d1b40b0b7c45fdf116c71684f5340de7f767535cb8e160ad9d2ae0f00cb3d461f73a344520a48a4641cf46226841d78bee06bfbfd2a91337f754  qcam.desktop
 926933ed5aa6bc005471d8ddbbf49afaeb5034ac776c78bcba6655adc05b68be858923aac7887f8a8451a424113ed4d11c78856229a728abf031ebe747684e14  hi846.yaml
 4942edd551dcf51630246f71e600c17760d3574d5d45e5530d6cfeefe2c9ab1a812fbe220f8e89d92e19a499c592b2507c801ca4eb74cd15fcecb60bff5c650b  imx355.yaml

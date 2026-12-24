@@ -3,7 +3,7 @@
 # back again. Runs as root in a fresh Alpine container, like the phone's system.
 set -eu
 V=99990.8.0
-R=r102
+R=r103
 P="libcamera libcamera-ipa libcamera-tools"
 cp /src/keys/*.pub /etc/apk/keys/
 sed -i '1i https://mirror.nura.eco/postmarketos/v26.12' /etc/apk/repositories

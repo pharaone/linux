@@ -1,0 +1,211 @@
+From 23ea83be3ac856a45f0db690596d6cd6711cffd9 Mon Sep 17 00:00:00 2001
+From: x <x@x>
+Date: Thu, 24 Dec 2026 14:57:11 +0000
+Subject: [PATCH] ipa: softisp: Keep the exposure still during a focus scan
+
+Moving the lens changes the brightness of the picture. The automatic exposure
+reacted to it in the middle of the scan, the scores of the lens positions were
+no longer comparable and the scan failed with "exposure-unstable".
+
+Skip the exposure updates from the first measured lens position to the end of
+the scan. The wait for a stable exposure at the start is not affected.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01SzMM9hQEQEbmRrxKkdKFGT
+---
+ src/ipa/softisp/algorithms/af.cpp       |  6 ++-
+ src/ipa/softisp/algorithms/af_state.cpp | 15 ++++++
+ src/ipa/softisp/algorithms/af_state.h   |  1 +
+ src/ipa/softisp/algorithms/agc.cpp      |  6 ++-
+ src/ipa/softisp/ipa_context.h           |  5 ++
+ test/simple-ipa-af.cpp                  | 71 ++++++++++++++++++++++++-
+ 6 files changed, 100 insertions(+), 4 deletions(-)
+
+diff --git a/src/ipa/softisp/algorithms/af.cpp b/src/ipa/softisp/algorithms/af.cpp
+index b462d7aa..1ad41c06 100644
+--- a/src/ipa/softisp/algorithms/af.cpp
++++ b/src/ipa/softisp/algorithms/af.cpp
+@@ -151,9 +151,9 @@ int Af::init(IPAContext &context, const ValueNode &tuningData)
+ 	return 0;
+ }
+ 
+-int Af::configure([[maybe_unused]] IPAContext &context,
+-		  const IPAConfigInfo &configInfo)
++int Af::configure(IPAContext &context, const IPAConfigInfo &configInfo)
+ {
++	context.activeState.af.holdExposure = false;
+ 	loggedMetrics_ = 0;
+ 	loggedStatus_ = AfStatus::Idle;
+ 	loggedFailure_ = AfFailure::None;
+@@ -279,6 +279,8 @@ void Af::process(IPAContext &context,
+ 		}
+ 	}
+ 
++	context.activeState.af.holdExposure = stateMachine_.measuring();
++
+ 	if (stateMachine_.metrics().size() > loggedMetrics_) {
+ 		const AfPositionMetric &metric = stateMachine_.metrics().back();
+ 		LOG(IPASoftAf, Debug)
+diff --git a/src/ipa/softisp/algorithms/af_state.cpp b/src/ipa/softisp/algorithms/af_state.cpp
+index e2b3c50d..cfa73f02 100644
+--- a/src/ipa/softisp/algorithms/af_state.cpp
++++ b/src/ipa/softisp/algorithms/af_state.cpp
+@@ -366,6 +366,21 @@ AfStateMachine::validateCurve(const std::vector<AfPositionMetric> &metrics) cons
+ 	return AfFailure::None;
+ }
+ 
++/**
++ * \brief Tell if the scan is comparing lens positions
++ *
++ * This is the part of the scan that follows the wait for a stable exposure. The
++ * scores of the lens positions are only comparable if the exposure doesn't
++ * change until the end of the scan.
++ *
++ * \return True from the first measured position to the end of the scan
++ */
++bool AfStateMachine::measuring() const
++{
++	return status_ == AfStatus::Scanning && phase_ != Phase::RestartWait &&
++	       (!activePositions_.empty() || !metrics_.empty());
++}
++
+ void AfStateMachine::startCoarseScan()
+ {
+ 	activePositions_ = scanPositions(configuration_.infinity,
+diff --git a/src/ipa/softisp/algorithms/af_state.h b/src/ipa/softisp/algorithms/af_state.h
+index 6370e561..e44e4b2b 100644
+--- a/src/ipa/softisp/algorithms/af_state.h
++++ b/src/ipa/softisp/algorithms/af_state.h
+@@ -97,6 +97,7 @@ public:
+ 
+ 	AfStatus status() const { return status_; }
+ 	AfFailure failure() const { return failure_; }
++	bool measuring() const;
+ 	std::optional<int32_t> currentPosition() const { return currentPosition_; }
+ 	std::optional<int32_t> bestPosition() const { return bestPosition_; }
+ 	const std::vector<AfPositionMetric> &metrics() const { return metrics_; }
+diff --git a/src/ipa/softisp/algorithms/agc.cpp b/src/ipa/softisp/algorithms/agc.cpp
+index ea234bc2..2db1ecf3 100644
+--- a/src/ipa/softisp/algorithms/agc.cpp
++++ b/src/ipa/softisp/algorithms/agc.cpp
+@@ -83,7 +83,11 @@ void Agc::process(IPAContext &context,
+ 		  const SwIspStats *stats,
+ 		  ControlList &metadata)
+ {
+-	if (stats->valid) {
++	/*
++	 * Moving the lens changes the brightness of the picture. Reacting to it
++	 * would disturb the focus scan, wait for its end.
++	 */
++	if (stats->valid && !context.activeState.af.holdExposure) {
+ 		/* \todo The histogram should come already adjusted. */
+ 		auto histogram = stats->yHistogram;
+ 
+diff --git a/src/ipa/softisp/ipa_context.h b/src/ipa/softisp/ipa_context.h
+index e945da11..e5723092 100644
+--- a/src/ipa/softisp/ipa_context.h
++++ b/src/ipa/softisp/ipa_context.h
+@@ -48,6 +48,11 @@ struct IPAActiveState {
+ 		double lastGain;
+ 	} blc;
+ 
++	struct {
++		/* Autofocus is comparing lens positions, keep the exposure still */
++		bool holdExposure;
++	} af;
++
+ 	Matrix<float, 3, 3> combinedMatrix;
+ 
+ 	struct {
+diff --git a/test/simple-ipa-af.cpp b/test/simple-ipa-af.cpp
+index 0d5ad3d9..6d911bc8 100644
+--- a/test/simple-ipa-af.cpp
++++ b/test/simple-ipa-af.cpp
+@@ -180,7 +180,7 @@ protected:
+ 	{
+ 		if (!testConfiguration() || !testAlgorithmOptIn() ||
+ 		    !testAutoTrigger() || !testSceneMonitor() ||
+-		    !testSuccess() ||
++		    !testSuccess() || !testMeasuring() ||
+ 		    !testCancel() || !testLensFailure() ||
+ 		    !testSceneFailures() || !testExposureFailures() ||
+ 		    !testProtocolFailure())
+@@ -250,6 +250,75 @@ protected:
+ 		return true;
+ 	}
+ 
++	bool testMeasuring()
++	{
++		AfStateMachine machine;
++		machine.configure(configuration());
++		if (machine.measuring()) {
++			cerr << "Idle state machine is measuring" << endl;
++			return false;
++		}
++
++		machine.start();
++
++		/*
++		 * The exposure may change until it is reported as stable. Any
++		 * change that follows would make the scan fail.
++		 */
++		double exposure = 100.0;
++		unsigned int free = 0;
++		unsigned int held = 0;
++		drive(machine, 2000,
++		      [&](int32_t position, uint32_t frame) {
++			      if (machine.measuring()) {
++				      held++;
++			      } else {
++				      free++;
++				      if (exposure < 1000.0)
++					      exposure *= 1.1;
++			      }
++			      return frameStats(position, frame, exposure);
++		      });
++
++		if (machine.status() != AfStatus::Focused || !held ||
++		    free < configuration().aeMinimumFrames) {
++			cerr << "Exposure held for " << held << " frames, free for "
++			     << free << ", failure "
++			     << afFailureName(machine.failure()) << endl;
++			return false;
++		}
++
++		if (machine.measuring()) {
++			cerr << "Exposure still held after the scan" << endl;
++			return false;
++		}
++
++		/* Cancelling a scan and restarting it release the exposure. */
++		machine.reset();
++		machine.start();
++		drive(machine, 60, [&](int32_t position, uint32_t frame) {
++			return frameStats(position, frame);
++		});
++		if (!machine.measuring()) {
++			cerr << "Exposure not held during the second scan" << endl;
++			return false;
++		}
++
++		machine.cancel();
++		if (machine.measuring()) {
++			cerr << "Exposure still held after cancelling" << endl;
++			return false;
++		}
++
++		machine.start();
++		if (machine.measuring()) {
++			cerr << "Exposure held at the start of a scan" << endl;
++			return false;
++		}
++
++		return true;
++	}
++
+ 	int32_t firstRequestState(Af &algorithm, IPAContext &context)
+ 	{
+ 		IPAFrameContext frameContext{};
+-- 
+2.43.0
+

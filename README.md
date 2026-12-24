@@ -11,7 +11,7 @@ This is not an official Nura or libcamera package; please don't report problems
 with it to them. The sensor patch and the move of the
 autofocus to 0.8.0 were made with the help of an AI (Claude).
 
-- `libcamera/`: the recipe. Only `0003-*.patch` to `0015-*.patch`, `pkgrel` and the
+- `libcamera/`: the recipe. Only `0003-*.patch` to `0016-*.patch`, `pkgrel` and the
   checksums differ.
 - `build.sh`, `test.sh`: build it, then install, update and undo it in a clean
   Alpine 3.25 container. GitHub runs both on every push to this branch.
@@ -28,7 +28,9 @@ written for libcamera 0.7.1 and moved to 0.8.0 here. New here:
 - `0013` focuses again when the scene changes (`refocus`);
 - `0014` and `0015`: with the GPU debayer, exposure, white balance and focus were
   measured in the top left corner of the frame when the picture is smaller than it.
-  Now they are measured on the picture.
+  Now they are measured on the picture;
+- `0016` keeps the exposure still while lens positions are compared: moving the lens
+  changes the brightness, and the scan could fail with `exposure-unstable`.
 
 It focuses when the camera starts, and only if the sensor's tuning file has an `Af`
 block. For this phone, in `/etc/libcamera/ipa/softisp/s5k3l8.yaml`:
@@ -63,7 +65,7 @@ whole file otherwise.
 
 Install, from the folder with the three files:
 
-    sudo apk add --allow-untrusted ./libcamera-99990.8.0-r102.apk ./libcamera-ipa-99990.8.0-r102.apk ./libcamera-tools-99990.8.0-r102.apk && sudo apk add libcamera libcamera-ipa libcamera-tools
+    sudo apk add --allow-untrusted ./libcamera-99990.8.0-r103.apk ./libcamera-ipa-99990.8.0-r103.apk ./libcamera-tools-99990.8.0-r103.apk && sudo apk add libcamera libcamera-ipa libcamera-tools
 
 Go back to Nura's:
 
