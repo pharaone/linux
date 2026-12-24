@@ -13,6 +13,7 @@ autofocus to 0.8.0 were made with the help of an AI (Claude).
 
 - `libcamera/`: the recipe. Only `0003-*.patch` to `0016-*.patch`, `pkgrel` and the
   checksums differ.
+- `tuning/`: the colours of the front camera, see below.
 - `build.sh`, `test.sh`: build it, then install, update and undo it in a clean
   Alpine 3.25 container. GitHub runs both on every push to this branch.
 - `keys/`: the public key of Nura's package repository, for the test.
@@ -60,6 +61,16 @@ block. For this phone, in `/etc/libcamera/ipa/softisp/s5k3l8.yaml`:
 
 Remove that block before going back to a package without these patches: it refuses the
 whole file otherwise.
+
+## Front camera colours
+
+`tuning/ov5670.yaml` gives the front camera (OV5670) its colours: without it they are
+grey and off. White points and colour matrices are the ones the phone vendor used for
+this sensor, the white balance leans a little towards daylight. To use it:
+
+    sudo install -Dm644 tuning/ov5670.yaml /etc/libcamera/ipa/softisp/ov5670.yaml
+
+Delete that file to go back. Restart the phone after installing or removing it.
 
 ## Install and undo
 
