@@ -106,6 +106,8 @@ E si lancia lo script, con lo schermo del telefono sbloccato. Chiede la password
 - `RESULT: OK`: riavvia il telefono dal menu di spegnimento.
 - Righe `NOTE`: quella parte non è entrata, il resto sì. Lo stesso comando si può ripetere.
 - `STOP`: si è fermato. Se dice **Do NOT restart**, non riavviare finché non è risolto.
+- `429 Too Many Requests` o un errore di `tar`: GitHub ha limitato i download da questa rete.
+  Aspetta qualche minuto e ripeti lo stesso comando.
 
 Dopo il riavvio il touch funziona con il bootloader normale. Controllo finale:
 
@@ -150,5 +152,7 @@ Sul telefono, dalla cartella `linux-markw-setup`, poi si riavvia:
 ## Che cosa è stato provato
 
 Ogni parte è installata e funziona sul telefono, e il primo avvio con questo bootloader è
-quello usato la prima volta. Lo script è provato in un sistema Alpine pulito, a ogni modifica.
+quello usato la prima volta. Lo script è provato su GitHub con i
+pacchetti veri, in un sistema Alpine pulito e a ogni modifica. Lì il GPS e l'avvio del
+telefono non si possono provare.
 **La reinstallazione completa, dall'inizio alla fine, non è ancora stata fatta su un telefono.**
