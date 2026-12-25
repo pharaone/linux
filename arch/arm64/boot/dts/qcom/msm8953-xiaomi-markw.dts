@@ -94,7 +94,8 @@
 			compatible = "yamaha,yas537";
 			reg = <0x2e>;
 
-			vdd-supply = <&pm8953_l6>;
+			vdd-supply = <&pm8953_l10>;
+			iovdd-supply = <&pm8953_l6>;
 		};
 
 		imu@68 {
@@ -289,6 +290,15 @@
 
 &pm8953_l2 {
 	regulator-min-microvolt = <1200000>;
+};
+
+/*
+ * The sensors only answer on their bus while this is on, the light sensor too,
+ * although its own supply is l17. The motion sensor and the touchscreen keep it
+ * on all the time anyway, but at boot the other sensors can come before them.
+ */
+&pm8953_l10 {
+	regulator-always-on;
 };
 
 &pmi8950_flash_led {
