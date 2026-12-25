@@ -29,6 +29,7 @@ Dopo `RESULT: OK` si riavvia. Il primo ingresso è con il codice `1234` (utente 
 con `passwd`**. SSH accetta solo le chiavi, mai la password.
 
 Lingua italiana e ora di Roma: si cambiano nelle Impostazioni. Mappe usa il GPS solo se lì, sotto Privacy, è accesa la Posizione.
+La prima posizione del GPS richiede 5-10 minuti all'aperto.
 
 ## Tornare a Nura
 
@@ -57,7 +58,7 @@ scrivono un'immagine nella partizione `boot` del telefono, dove c'è lk2nd.
 | Immagine e scheda | `scripts/`, `write-sd.sh` |
 | Kernel usato nell'immagine | `KERNEL` |
 
-Su un telefono funzionano grafica, touch, Wi-Fi, ricarica, audio dell'altoparlante e fotocamere. Non sono
+Su un telefono funzionano grafica, touch, Wi-Fi, ricarica, audio dell'altoparlante, fotocamere e GPS senza SIM. Non sono
 ancora provati Bluetooth, chiamate e rete mobile, cuffie, sospensione. La bussola parte, ma le app non la usano.
 
 ## Rifare l'immagine

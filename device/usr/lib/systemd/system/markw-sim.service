@@ -1,5 +1,5 @@
 [Unit]
-Description=Choose the SIM card for the modem
+Description=Choose the SIM card for the modem and unlock its GPS
 After=rmtfs.service qrtr-ns.service
 Before=ModemManager.service
 

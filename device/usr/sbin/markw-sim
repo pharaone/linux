@@ -1,12 +1,15 @@
 #!/bin/sh
 # After postmarketOS' msm-modem-uim-selection. With two SIM slots the modem waits to be told which
 # SIM to use. Picks the first one present. The choice is not stored: it is made again at every start.
-QMI=${QMI:-qmicli --silent -p -d qrtr://0}
+QMI=${QMI:-qmicli --silent -d qrtr://0}
 n=0
 until $QMI --uim-noop >/dev/null 2>&1; do
   n=$((n+1)); [ $n -lt 25 ] || { echo "the modem does not answer"; exit 0; }
   sleep 1
 done
+# The modem can start with its GPS locked, and then Maps and Satellite get nothing at all. "mt" locks
+# only requests from the network, not those of the phone
+$QMI --loc-set-engine-lock=mt >/dev/null 2>&1 && echo "GPS unlocked" || echo "GPS not unlocked"
 n=0
 while cards=$($QMI --uim-get-card-status 2>/dev/null); ! printf '%s\n' "$cards" | grep -q "Card state: 'present'"; do
   n=$((n+1)); [ $n -lt 4 ] || { echo "no SIM card"; exit 0; }
