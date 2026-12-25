@@ -1476,6 +1476,12 @@ static int ltr501_probe(struct i2c_client *client)
 		return dev_err_probe(&client->dev, ret,
 				     "Failed to get regulators\n");
 
+	/*
+	 * The chip needs 100 ms after power-on before it answers. Without
+	 * this the first read fails when its supply was off until now.
+	 */
+	msleep(100);
+
 	data->reg_it = devm_regmap_field_alloc(&client->dev, regmap,
 					       reg_field_it);
 	if (IS_ERR(data->reg_it)) {
