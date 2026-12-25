@@ -1,11 +1,12 @@
 #!/bin/sh
-# Writes the only boot entry that lk2nd reads: the newest installed kernel.
+# Writes the only boot entry that lk2nd reads: the newest installed kernel made for this phone.
 set -e
 [ -r /etc/default/lk2nd ] || exit 0
 . /etc/default/lk2nd
-V=$(linux-version list | linux-version sort | tail -n 1)
-[ -n "$V" ] || { echo "no kernel installed, boot entry left as it is" >&2; exit 0; }
 DTB=msm8953-xiaomi-markw.dtb
+V=$(for v in $(linux-version list); do
+  [ ! -e "/usr/lib/linux-image-$v/qcom/$DTB" ] || [ ! -e "/boot/vmlinuz-$v" ] || echo "$v"; done | linux-version sort | tail -n 1)
+[ -n "$V" ] || { echo "no kernel for this phone installed, boot entry left as it is" >&2; exit 0; }
 cp "/usr/lib/linux-image-$V/qcom/$DTB" "/boot/$DTB-$V"
 mkdir -p /boot/extlinux
 cat > /boot/extlinux/extlinux.conf.new <<C

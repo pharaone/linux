@@ -1,0 +1,9 @@
+Explanation: Kernels from the archives do not start on this phone and fill /boot.
+Explanation: Ours is installed from its own .deb file, which these lines do not stop.
+Package: linux-image-*
+Pin: release o=Debian
+Pin-Priority: -1
+
+Package: linux-image-*
+Pin: release o=Mobian
+Pin-Priority: -1

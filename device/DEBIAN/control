@@ -1,9 +1,10 @@
 Package: markw-support
-Version: 5
+Version: 6
 Architecture: all
 Maintainer: markw <markw@localhost>
 Section: misc
 Priority: optional
 Depends: linux-base, fdisk, util-linux, alsa-ucm-conf, libqmi-utils, modemmanager, geoclue-2.0, python3
+Provides: wireguard-modules (= 1.0.0)
 Description: Mobian on the Xiaomi Redmi 4 Prime (markw)
  Boot entry for lk2nd, firmware from the phone's own partitions, settings.
