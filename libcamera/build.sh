@@ -9,8 +9,11 @@ echo 'deb-src https://deb.debian.org/debian forky main' > /etc/apt/sources.list.
 apt-get update -q
 apt-get install -qy --no-install-recommends build-essential devscripts dpkg-dev
 W=$(mktemp -d); cd "$W"
-apt-get source -q libcamera
-cd libcamera-*/
+apt-get source -q --download-only libcamera
+dpkg-source --skip-patches -x libcamera_*.dsc src
+cd src
+# This one only turns off tests, and ours does not fit after it. dpkg-buildpackage applies the others
+sed -i '/^skip_failing_tests.patch$/d' debian/patches/series
 V=$(dpkg-parsechangelog -S Version)
 case $V in 0.8.0-*) ;; *) echo "STOP: Debian has libcamera $V now. Check libcamera/control, rules and the patches"; exit 1;; esac
 n=0
