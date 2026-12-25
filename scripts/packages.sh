@@ -1,0 +1,5 @@
+# From Mobian's own recipes (mobian-recipes: packages-base, -phosh, qcom), without
+# qcom-support-common and qcom-phone-utils: they write boot images to the phone.
+BASE="systemd-sysv,udev,kmod,linux-base,adduser,sudo,apt-utils,locales,systemd-repart,openssh-server,network-manager,wpasupplicant,firmware-qcom-soc,wireless-regdb"
+MOBIAN="mobian-base mobian-phosh phrog chatty firefox-esr file-roller gnome-calculator gnome-calendar gnome-contacts gnome-control-center gnome-software gnome-software-plugin-deb gnome-software-plugin-flatpak flatpak gnome-text-editor gnome-usage gnome-bluetooth-sendto loupe phosh-mobile-settings phosh-plugins phosh-wallpapers portfolio-filemanager sound-theme-phosh network-manager-config-connectivity-debian polkitd pkexec vim"
+PHONE="mobian-phosh-phone gnome-snapshot libspa-0.2-libcamera firefox-esr-mobile-config rmtfs qrtr-tools tqftpserv protection-domain-mapper libqmi-utils libdrm-freedreno1 mobile-usb-networking systemd-zram-generator geoclue-2.0 libcamera-tools libcamera-ipa v4l-utils mesa-vulkan-drivers libgl1-mesa-dri"

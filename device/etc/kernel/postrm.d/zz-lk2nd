@@ -1,0 +1,22 @@
+#!/bin/sh
+# Writes the only boot entry that lk2nd reads: the newest installed kernel.
+set -e
+[ -r /etc/default/lk2nd ] || exit 0
+. /etc/default/lk2nd
+V=$(linux-version list | linux-version sort | tail -n 1)
+[ -n "$V" ] || { echo "no kernel installed, boot entry left as it is" >&2; exit 0; }
+DTB=msm8953-xiaomi-markw.dtb
+cp "/usr/lib/linux-image-$V/qcom/$DTB" "/boot/$DTB-$V"
+mkdir -p /boot/extlinux
+cat > /boot/extlinux/extlinux.conf.new <<C
+default mobian
+label mobian
+  linux /vmlinuz-$V
+  fdt /$DTB-$V
+  append $CMDLINE
+C
+sync /boot/extlinux/extlinux.conf.new
+mv /boot/extlinux/extlinux.conf.new /boot/extlinux/extlinux.conf
+for d in /boot/$DTB-*; do [ -e "/boot/vmlinuz-${d#/boot/$DTB-}" ] || rm -f "$d"; done
+sync -f /boot
+echo "lk2nd starts Linux $V"

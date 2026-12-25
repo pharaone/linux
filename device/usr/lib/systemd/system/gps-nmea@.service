@@ -1,0 +1,18 @@
+[Unit]
+Description=Position from the modem's GPS, for GeoClue
+After=ModemManager.service
+Wants=ModemManager.service
+CollectMode=inactive-or-failed
+
+[Service]
+ExecStart=/usr/libexec/gps-nmea
+StandardInput=null
+StandardOutput=socket
+StandardError=journal
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+NoNewPrivileges=true
+CapabilityBoundingSet=
+TimeoutStopSec=15

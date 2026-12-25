@@ -1,0 +1,21 @@
+#!/bin/sh
+# After postmarketOS' msm-modem-uim-selection. With two SIM slots the modem waits to be told which
+# SIM to use. Picks the first one present. The choice is not stored: it is made again at every start.
+QMI=${QMI:-qmicli --silent -p -d qrtr://0}
+n=0
+until $QMI --uim-noop >/dev/null 2>&1; do
+  n=$((n+1)); [ $n -lt 25 ] || { echo "the modem does not answer"; exit 0; }
+  sleep 1
+done
+n=0
+while cards=$($QMI --uim-get-card-status 2>/dev/null); ! printf '%s\n' "$cards" | grep -q "Card state: 'present'"; do
+  n=$((n+1)); [ $n -lt 4 ] || { echo "no SIM card"; exit 0; }
+  sleep 1
+done
+slot=$(printf '%s\n' "$cards" | grep -m1 -B1 "Card state: 'present'" | head -n1 | tr -dc 0-9)
+aid=$(printf '%s\n' "$cards" | grep -m1 -A3 "usim (2)" | tail -n1 | awk '{print $1}')
+[ -n "$slot" ] && [ -n "$aid" ] || { echo "no application found on the SIM card"; exit 0; }
+printf '%s\n' "$cards" | grep -q "Primary GW:   session doesn't exist" ||
+  $QMI --uim-change-provisioning-session='activate=no,session-type=primary-gw-provisioning' >/dev/null
+$QMI --uim-change-provisioning-session="slot=$slot,activate=yes,session-type=primary-gw-provisioning,aid=$aid" >/dev/null &&
+  echo "SIM in slot $slot selected"

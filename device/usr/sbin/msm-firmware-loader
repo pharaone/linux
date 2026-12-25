@@ -1,0 +1,43 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# After postmarketOS' msm-firmware-loader. Mounts, read-only, the partitions of
+# the phone's internal memory that hold the firmware and gives the kernel one
+# folder with links to it. Nothing is copied and nothing is written there.
+SYS=${SYS:-/sys}; DEV=${DEV:-/dev}; BASE=${BASE:-/usr/lib/firmware/msm-firmware-loader}
+DEVICE=qcom/msm8953/xiaomi/markw
+mount -t tmpfs -o mode=755,nodev,noexec,nosuid none "$BASE" || exit 1
+mkdir "$BASE/mnt" "$BASE/target" || exit 1
+T=$BASE/target
+
+# The internal memory shows up a moment after the kernel starts. persist is the last of the
+# partitions we need; markw has no apnhlos (its files are in modem), other phones may
+n=0
+while ! grep -qsx PARTNAME=persist "$SYS"/class/block/mmcblk*p*/uevent; do
+  n=$((n+1)); [ $n -lt 50 ] || { echo "no firmware partitions found"; break; }
+  sleep 0.1
+done
+# This runs while everything else waits, so it starts as few programs as it can
+for u in "$SYS"/class/block/mmcblk*p*/uevent; do
+  [ -e "$u" ] || continue
+  part=; dev=
+  while IFS='=' read -r k v; do case $k in PARTNAME) part=$v;; DEVNAME) dev=$v;; esac; done < "$u"
+  case $part in apnhlos|modem|persist) ;; *) continue;; esac
+  opt=ro,nodev,noexec,nosuid; [ "$part" != persist ] || opt=$opt,noload
+  mkdir "$BASE/mnt/$part" || continue
+  mount -o "$opt" "$DEV/$dev" "$BASE/mnt/$part" || echo "could not mount $part"
+done
+for d in "$BASE/mnt/apnhlos/image" "$BASE/mnt/modem/image"; do
+  [ -d "$d" ] && ln -s "$d"/* "$T/" 2>/dev/null     # a name that is there already stays
+done
+
+# Folders where the drivers look
+mkdir -p "$T/$DEVICE" "$T/wlan/prima" "$T/qcom/venus-1.8"
+set -- "$T"/a506_zap.*; [ ! -e "$1" ] || ln -sr "$@" "$T/$DEVICE/"
+set -- "$T"/venus.*; [ ! -e "$1" ] || ln -sr "$@" "$T/qcom/venus-1.8/"
+for f in "$BASE/mnt/persist/WCNSS_qcom_wlan_nv.bin" "$T/WCNSS_qcom_wlan_nv.bin"; do
+  [ -e "$f" ] && { ln -s "$f" "$T/wlan/prima/WCNSS_qcom_wlan_nv.bin"; break; }
+done
+for f in "$T"/*.mdt "$T/$DEVICE"/*.mdt "$T"/qcom/venus-1.8/*.mdt; do
+  [ -e "$f" ] && [ ! -e "${f%.mdt}.mbn" ] && ln -s "${f##*/}" "${f%.mdt}.mbn"
+done
+printf %s "$T" > "$SYS/module/firmware_class/parameters/path"

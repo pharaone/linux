@@ -1,0 +1,14 @@
+[Unit]
+Description=Use the whole microSD card
+DefaultDependencies=no
+After=systemd-remount-fs.service
+Before=systemd-growfs-root.service local-fs.target
+ConditionPathExists=!/etc/markw-grown
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/markw-grow
+
+[Install]
+WantedBy=local-fs.target

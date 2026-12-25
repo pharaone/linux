@@ -1,0 +1,11 @@
+/* GTK4 apps scroll faster without shadows, round corners and see-through layers. Delete this file for the usual look. */
+* { box-shadow: none; text-shadow: none; -gtk-icon-shadow: none; }
+* { border-radius: 0; }
+@media (prefers-color-scheme: dark) {
+  list.boxed-list { background: none; box-shadow: none; }
+  list.boxed-list > row { border: none; margin-bottom: 1px; background-color: color-mix(in srgb, var(--window-bg-color), white 8%); }
+  list.boxed-list > row:last-child { margin-bottom: 0; }
+  list.boxed-list > row.activatable:not(.expander):hover { background-color: color-mix(in srgb, var(--window-bg-color), white 10.8%); }
+  list.boxed-list > row.activatable:not(.expander):active { background-color: color-mix(in srgb, var(--window-bg-color), white 15.4%); }
+  list.boxed-list > row:selected { background-color: color-mix(in srgb, color-mix(in srgb, var(--window-bg-color), white 8%), var(--accent-bg-color) 25%); }
+}

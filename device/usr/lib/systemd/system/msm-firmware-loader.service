@@ -1,0 +1,14 @@
+[Unit]
+Description=Use the firmware in the phone's own partitions
+DefaultDependencies=no
+Before=systemd-udevd.service systemd-udev-trigger.service systemd-modules-load.service
+RequiresMountsFor=/sys /dev
+ConditionPathExists=/sys/module/firmware_class/parameters/path
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/msm-firmware-loader
+
+[Install]
+WantedBy=sysinit.target

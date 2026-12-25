@@ -1,0 +1,85 @@
+Source: libcamera
+Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
+Uploaders: Emmanuel Arias <emmanuelarias30@gmail.com>,
+           IOhannes m zmölnig (Debian/GNU) <umlaeute@debian.org>,
+           Andrej Shadura <andrewsh@debian.org>,
+           Dylan Aïssi <daissi@debian.org>
+Section: libs
+Build-Depends: debhelper-compat (= 13), libdrm-dev, libevent-dev, libgnutls28-dev, libgtest-dev, libjpeg-dev, libpisp-dev, libtiff-dev, libudev-dev, libyaml-dev, libyuv-dev, libegl-dev, libgstreamer-plugins-base1.0-dev, libgstreamer1.0-dev, libgbm-dev, libgles-dev, meson, openssl, pkgconf, python3-jinja2:native, python3-ply:native, python3-yaml:native
+Standards-Version: 4.7.4
+Vcs-Browser: https://salsa.debian.org/multimedia-team/libcamera
+Vcs-Git: https://salsa.debian.org/multimedia-team/libcamera.git
+Homepage: https://libcamera.org/
+
+Package: libcamera0.8
+Architecture: linux-any
+Multi-Arch: same
+Depends: ${misc:Depends},
+         ${shlibs:Depends}
+Recommends: libcamera-ipa (= ${binary:Version})
+Pre-Depends: ${misc:Pre-Depends}
+Breaks: libcamera0 (<< 0.0.3-1~)
+Replaces: libcamera0 (<< 0.0.3-1~)
+Description: complex camera support library
+ libcamera is a complex camera support library which handles low-level
+ control of the camera devices, providing a unified higher-level
+ programming interface to the applications.
+
+Package: libcamera-ipa
+Architecture: linux-any
+Multi-Arch: same
+Depends: ${misc:Depends},
+         ${shlibs:Depends}
+Provides: libcamera-markw
+Breaks: libcamera0 (<< 0.0.3-1~), markw-camera-private (<< 2)
+Replaces: libcamera0 (<< 0.0.3-1~), markw-camera-private (<< 2)
+Description: complex camera support library (IPA modules)
+ libcamera is a complex camera support library which handles low-level
+ control of the camera devices, providing a unified higher-level
+ programming interface to the applications.
+ .
+ This package contains the libcamera IPA (Image Processing Algorithms) modules.
+
+Package: libcamera-tools
+Architecture: linux-any
+Multi-Arch: foreign
+Section: video
+Depends: ${misc:Depends},
+         ${shlibs:Depends},
+         libcamera-v4l2 (= ${binary:Version})
+Pre-Depends: ${misc:Pre-Depends}
+Description: complex camera support library (tools)
+ libcamera is a complex camera support library which handles low-level
+ control of the camera devices, providing a unified higher-level
+ programming interface to the applications.
+ .
+ This package provides cam, libcamera "Swiss army knife" tools.
+
+Package: libcamera-v4l2
+Architecture: linux-any
+Multi-Arch: same
+Depends: ${misc:Depends},
+         ${shlibs:Depends}
+Breaks: libcamera0 (<< 0.0.3-1~)
+Replaces: libcamera0 (<< 0.0.3-1~)
+Description: complex camera support library (V4L2 module)
+ libcamera is a complex camera support library which handles low-level
+ control of the camera devices, providing a unified higher-level
+ programming interface to the applications.
+ .
+ This package contains the libcamera V4L2 module.
+
+Package: gstreamer1.0-libcamera
+Architecture: linux-any
+Multi-Arch: same
+Depends: ${misc:Depends},
+         ${shlibs:Depends}
+Breaks: libcamera0 (<< 0.0.3-1~)
+Replaces: libcamera0 (<< 0.0.3-1~)
+Description: complex camera support library (GStreamer plugin)
+ libcamera is a complex camera support library which handles low-level
+ control of the camera devices, providing a unified higher-level
+ programming interface to the applications.
+ .
+ This package contains the libcamera GStreamer plugin.
+

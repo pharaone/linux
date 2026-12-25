@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+[ "$1" = configure ] || exit 0
+for s in msm-firmware-loader.service markw-grow.service markw-sim.service gps-nmea.socket; do
+  systemctl enable $s >/dev/null 2>&1 || true
+done
+# pd-mapper finds nothing to do on this phone and only fails again and again
+systemctl disable pd-mapper.service >/dev/null 2>&1 || true
+if [ -d /run/systemd/system ]; then
+  systemctl daemon-reload || true
+  systemctl start gps-nmea.socket || true
+  systemctl try-restart geoclue.service || true   # it reads its settings only at the start
+fi

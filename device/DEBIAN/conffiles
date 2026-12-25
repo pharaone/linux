@@ -1,0 +1,2 @@
+/etc/geoclue/conf.d/90-gps-nmea.conf
+/etc/skel/.config/gtk-4.0/gtk.css

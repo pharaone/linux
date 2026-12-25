@@ -1,0 +1,118 @@
+# Builds the camera library and the microSD image of Mobian for the Xiaomi Redmi 4 Prime,
+# checks the image, and publishes it when VERSION has a number not published yet.
+name: mobian markw
+on:
+  push:
+    branches: [mobian-markw]
+    paths-ignore: ['**.md', LICENSE]
+permissions:
+  contents: read
+concurrency:
+  group: mobian-markw
+jobs:
+  libcamera:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: libcamera-markw
+          path: patches
+      - name: Build and test
+        run: docker run --rm -v "$PWD:/src" debian:forky sh /src/libcamera/build.sh /src/patches/libcamera /src/out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libcamera
+          path: out/*.deb
+          if-no-files-found: error
+  image:
+    needs: libcamera
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: libcamera
+          path: debs
+      - name: Download the kernel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$(cat KERNEL)" --repo "$GITHUB_REPOSITORY" --dir kernel -p 'linux-image-*_arm64.deb' -p SHA256SUMS
+          (cd kernel && sha256sum -c --ignore-missing SHA256SUMS)
+          mv kernel/*.deb debs/
+      - name: Build the image
+        run: |
+          df -h .
+          docker run --rm --privileged -v "$PWD:/src" debian:forky sh -c '
+            apt-get update -q && apt-get install -qy --no-install-recommends mmdebstrap fdisk e2fsprogs ca-certificates &&
+            WORK=/src/work bash /src/scripts/build-image.sh /src/mobian-markw.img' > build.log 2>&1 ||
+            { tail -n 60 build.log; exit 1; }
+          tail -n 12 build.log
+      - name: Check the image
+        run: |
+          sudo scripts/test-image.sh mobian-markw.img 2>&1 | tee test.txt
+          { echo '```'; cat test.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Compress
+        run: |
+          mkdir result
+          { echo "bytes $(stat -c %s mobian-markw.img)"; echo "image $(sha256sum < mobian-markw.img | cut -d' ' -f1)"; } > result/mobian-markw.img.xz.sha256
+          xz -T0 -6 -c mobian-markw.img > result/mobian-markw.img.xz
+          echo "file $(sha256sum < result/mobian-markw.img.xz | cut -d' ' -f1)" >> result/mobian-markw.img.xz.sha256
+          sudo chroot work/root dpkg-query -W > result/packages.txt
+          cp debs/*+markw*.deb write-sd.sh result/
+          cp work/markw-support.deb "result/markw-support_$(dpkg-deb -f work/markw-support.deb Version)_all.deb"
+          ls -l result
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logs
+          path: |
+            build.log
+            test.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image
+          path: result/
+          compression-level: 0
+          retention-days: 7
+  publish:
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: image
+          path: result
+      - name: Publish
+        run: |
+          tag=mobian-markw-$(cat VERSION)
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "$tag is already published: raise the number in VERSION to publish this one"; exit 0
+          fi
+          cat > notes.md <<N
+          Mobian (Debian testing + Phosh) for the Xiaomi Redmi 4 Prime (markw, EBBG panel, Atmel touchscreen), on a microSD card.
+          Kernel $(cat KERNEL). Guide: https://github.com/$GITHUB_REPOSITORY/tree/mobian-markw
+
+          **Test version**, built and checked automatically, not started on a phone. The card is erased. The phone's own memory is not touched.
+          First login: user \`mobian\`, code \`1234\`, to be changed at once.
+
+          The sources of the Debian and Mobian packages listed in packages.txt are on deb.debian.org and repo.mobian.org.
+          N
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Mobian for markw, $(cat VERSION)" --notes-file notes.md result/*

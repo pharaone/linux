@@ -1,0 +1,11 @@
+#!/bin/sh
+# First start only: the second partition grows to the end of the microSD card.
+# It changes only the disk this system runs from, and only the layout of our image.
+set -e
+root=$(findmnt -n -o SOURCE /); part=$(basename "$(readlink -f "$root")")
+[ "$(cat "/sys/class/block/$part/partition")" = 2 ] || { echo "not our layout, nothing changed"; exit 0; }
+disk=$(basename "$(dirname "$(readlink -f "/sys/class/block/$part")")")
+[ "$(sfdisk -d "/dev/$disk" | sed -n 's/^label: //p')" = dos ] || { echo "not our layout, nothing changed"; exit 0; }
+echo ', +' | sfdisk -q --no-reread --no-tell-kernel -N 2 "/dev/$disk"
+partx -u --nr 2 "/dev/$disk"
+touch /etc/markw-grown

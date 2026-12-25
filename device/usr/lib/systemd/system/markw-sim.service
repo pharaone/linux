@@ -1,0 +1,13 @@
+[Unit]
+Description=Choose the SIM card for the modem
+After=rmtfs.service qrtr-ns.service
+Before=ModemManager.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+TimeoutStartSec=60
+ExecStart=/usr/sbin/markw-sim
+
+[Install]
+WantedBy=multi-user.target

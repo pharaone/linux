@@ -1,0 +1,27 @@
+#!/bin/sh
+# Sends the position of the modem's GPS to whoever is connected to /run/gps-nmea.sock.
+# systemd starts one copy for each connection, with the connection as standard output.
+# The GPS is on only while someone is connected.
+# From the branch gps-markw, without the download of satellite data: the modem refuses it.
+on() {
+  mmcli -m any --location-set-gps-refresh-rate=1 >/dev/null 2>&1
+  mmcli -m any --location-enable-gps-raw --location-enable-gps-nmea >/dev/null
+}
+off() {
+  trap - EXIT
+  mmcli -m any --location-disable-gps-raw --location-disable-gps-nmea >/dev/null 2>&1
+  mmcli -m any --location-set-gps-refresh-rate=3600 >/dev/null 2>&1
+}
+trap 'off; exit 0' TERM INT HUP PIPE
+trap off EXIT
+on || exit 1
+/usr/libexec/gps-satellites >&2 &   # gives the modem the time
+while :; do
+  # only sentences with a valid position: GGA with a fix, RMC marked A
+  mmcli -m any --location-get 2>/dev/null | tr -d '\r' |
+    grep -o '\$G[A-Z]\(GGA\|RMC\),.*' |
+    awk -F, '(/GGA/ && $7+0>0 && $3!="" && $5!="") || (/RMC/ && $3=="A" && $4!="" && $6!="") {printf "%s\r\n",$0}'
+  # shows that the line is alive, and notices when nobody listens any more
+  printf '$GPTXT,01,01,02,on*00\r\n' || exit 0
+  sleep 1
+done
