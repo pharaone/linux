@@ -36,7 +36,13 @@ Checked on one Redmi 4 Prime (Atmel touchscreen) running Nura:
   display started before the touchscreen, the boot waited that long. On the
   phone 6 of 6 boots took 28 to 31 seconds, instead of 41 to 46 for the slow
   ones; only one of the 6 had the order that used to be slow
-- Not checked yet: speaker output, Bluetooth, modem
+- r10 (r9 was never published): two drivers did not wait after power-on or
+  reset. The light and proximity sensor never started, and the compass failed in
+  some boots. With the new drivers, as modules on top of r8, both started in the
+  one boot tried on the phone. r10 itself was only started in the emulator
+- The speaker works on Mobian at 16 bits. With 24 bits, which PipeWire picks by
+  itself, it is almost inaudible: `audio.format = "S16LE"` in WirePlumber
+- Not checked yet: Bluetooth, modem
 
 ## Differences from the upstream fork
 
@@ -69,11 +75,14 @@ The packages are built with Clang 23.1.8 from the LLVM project's own release,
 which `packaging/markw/ci/install-tools.sh` downloads. The link with ThinLTO
 takes a few minutes.
 
+`packaging/markw/deb.sh ../out-markw` then packs the same kernel for Mobian.
+
 ## Automatic builds
 
 `.github/workflows/markw.yml` looks for a new 7.4.y release every day. It
 merges it with this branch, builds it, starts it in QEMU, loads the modules
-the phone uses, tests sleep, and publishes the package as a pre-release. The
+the phone uses, tests sleep, and publishes the packages for Nura (`.apk`) and
+Mobian (`.deb`) as a pre-release. The
 source of each one is its tag, for example `v7.4.1-markw-r0`: this branch, plus
 one commit with the changes of the stable release. The branch does not change.
 
@@ -91,6 +100,14 @@ The scripts in `packaging/markw/ci` also work by hand:
 
 ## Install
 
+Nura:
+
     sudo apk add --allow-untrusted ./linux-postmarketos-qcom-msm8953-7.4.0-r8.apk
 
-Back up `/boot` and `/usr/lib/modules` first.
+Mobian from the branch `mobian-markw`, on a microSD:
+
+    sudo apt install ./linux-image-7.4.0-msm8953_7.4.0+r10_arm64.deb
+
+Back up `/boot` and `/usr/lib/modules` first. On Mobian keep the `.deb` of the
+kernel that works: lk2nd starts the newest one, and two builds of the same 7.4.y
+replace each other. If it does not start, take the card out.

@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+[ "$1" = configure ] || exit 0
+depmod @REL@
+export INITRD=No   # this kernel starts the system by itself
+[ ! -d /etc/kernel/postinst.d ] || run-parts --exit-on-error --arg=@REL@ --arg=/boot/vmlinuz-@REL@ /etc/kernel/postinst.d

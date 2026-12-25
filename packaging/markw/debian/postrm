@@ -1,0 +1,5 @@
+#!/bin/sh
+set -e
+case $1 in remove|purge) ;; *) exit 0;; esac
+[ ! -d /etc/kernel/postrm.d ] || run-parts --exit-on-error --arg=@REL@ --arg=/boot/vmlinuz-@REL@ /etc/kernel/postrm.d
+[ "$1" != purge ] || rm -rf "/usr/lib/modules/@REL@"

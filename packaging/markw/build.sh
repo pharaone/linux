@@ -14,7 +14,7 @@ pkg="$out/pkg"
 
 flavor=postmarketos-qcom-msm8953
 ver=${PKGVER:-7.4.0}
-rel=${PKGREL:-8}
+rel=${PKGREL:-10}
 jobs=${JOBS:-$(nproc)}
 APK=${APK:-apk}
 export ARCH=arm64 LLVM="${LLVM:-1}"
@@ -35,8 +35,7 @@ install -m644 "$out/build/System.map" "$pkg/boot/System.map"
 install -m644 "$out/build/.config" "$pkg/boot/config"
 install -Dm644 "$out/build/include/config/kernel.release" \
 	"$pkg/usr/share/kernel/$flavor/kernel.release"
-install -Dm644 "$here/73-markw-torch.rules" \
-	"$pkg/usr/lib/udev/rules.d/73-markw-torch.rules"
+install -Dm644 -t "$pkg/usr/lib/udev/rules.d" "$here"/7*-markw-*.rules
 rm -f "$pkg"/usr/lib/modules/*/build "$pkg"/usr/lib/modules/*/source
 
 "$APK" mkpkg -F "$pkg" \

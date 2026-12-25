@@ -96,19 +96,22 @@ jobs:
           mkdir -p out
           APK="$RUNNER_TEMP/apk-tools/b/src/apk" packaging/markw/build.sh out > build.log 2>&1 ||
             { grep -nE -A3 'error:|\*\*\*' build.log | head -n 60; exit 1; }
+          packaging/markw/deb.sh out >> build.log 2>&1 || { tail -n 20 build.log; exit 1; }
           tail -n 3 build.log
           # kernel CFI stops the phone at a call through a mismatched pointer
           if grep -E 'warning:.*(incompatible|cast).*function' build.log; then exit 1; fi
       - name: Test in the emulator
-        run: packaging/markw/ci/test.py out 2>&1 | tee test.txt
+        run: |
+          packaging/markw/ci/test.py out 2>&1 | tee test.txt
+          packaging/markw/ci/test-deb.sh out 2>&1 | tee -a test.txt
       - name: Collect the result
         if: always()
         run: |
           mkdir -p result
           cp test.txt out/qemu.log build.log result/ || true
           { echo '```'; cat test.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
-          cp out/*.apk result/
-          (cd result && sha256sum ./*.apk > SHA256SUMS)
+          cp out/*.apk out/*.deb result/
+          (cd result && sha256sum ./*.apk ./*.deb > SHA256SUMS)
           if [ "$(git rev-parse HEAD)" != "$SHA" ]; then
             git tag "$TAG"
             git bundle create result/source.bundle "$TAG" "^$SHA"
@@ -152,7 +155,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           {
-            echo "Linux $KVER for the Xiaomi Redmi 4 Prime (markw, Atmel touchscreen) on Nura."
+            echo "Linux $KVER for the Xiaomi Redmi 4 Prime (markw, Atmel touchscreen):"
+            echo "the \`.apk\` is for Nura, the \`.deb\` for Mobian (branch \`mobian-markw\`)."
             echo
             echo "**Test version.** Built automatically and started in an emulator, never on a phone."
             echo "Back up \`/boot\` and \`/usr/lib/modules\` before you install it."
@@ -164,7 +168,7 @@ jobs:
           } > notes.md
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
             --title "Linux $TAG (test version)" --notes-file notes.md \
-            result/*.apk result/SHA256SUMS
+            result/*.apk result/*.deb result/SHA256SUMS
       # A tag without a release would make the next runs skip this version
       - name: Remove the tag of a failed release
         if: failure() && env.PUSHED == '1'
