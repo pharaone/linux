@@ -35,6 +35,7 @@ Installed-Size: $(du -sk "$deb" | cut -f1)
 Depends: kmod, linux-base
 Conflicts: markw-sensors
 Replaces: markw-sensors
+Provides: wireguard-modules (= 1.0.0)
 Homepage: https://github.com/pharaone/linux
 Description: Linux for the Xiaomi Redmi 4 Prime (markw, Atmel touchscreen)
  The same kernel as the Nura package, for Mobian. Started by lk2nd without an
