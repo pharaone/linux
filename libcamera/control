@@ -5,7 +5,7 @@ Uploaders: Emmanuel Arias <emmanuelarias30@gmail.com>,
            Andrej Shadura <andrewsh@debian.org>,
            Dylan Aïssi <daissi@debian.org>
 Section: libs
-Build-Depends: debhelper-compat (= 13), libdrm-dev, libevent-dev, libgnutls28-dev, libgtest-dev, libjpeg-dev, libpisp-dev, libtiff-dev, libudev-dev, libyaml-dev, libyuv-dev, libegl-dev, libgstreamer-plugins-base1.0-dev, libgstreamer1.0-dev, libgbm-dev, libgles-dev, meson, openssl, pkgconf, python3-jinja2:native, python3-ply:native, python3-yaml:native
+Build-Depends: debhelper-compat (= 13), libdrm-dev, libevent-dev, libgnutls28-dev, libgtest-dev, libjpeg-dev, libpisp-dev, libtiff-dev, libudev-dev, libyaml-dev, libyuv-dev, libegl-dev, libgstreamer-plugins-base1.0-dev, libgstreamer1.0-dev, libgbm-dev, libgles-dev, meson, openssl, pkgconf, python3-jinja2:native, python3-ply, python3-yaml:native
 Standards-Version: 4.7.4
 Vcs-Browser: https://salsa.debian.org/multimedia-team/libcamera
 Vcs-Git: https://salsa.debian.org/multimedia-team/libcamera.git
