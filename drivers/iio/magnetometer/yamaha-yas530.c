@@ -927,17 +927,28 @@ static int yas537_get_calibration_data(struct yas5xx *yas5xx)
 	struct yas5xx_calibration *c = &yas5xx->calibration;
 	u8 data[17];
 	u32 val1, val2, val3, val4;
-	int i, ret;
+	int i, ret, tries;
 
-	/* Writing SRST register */
-	ret = regmap_write(yas5xx->map, YAS537_SRST, BIT(1));
-	if (ret)
-		return ret;
+	/*
+	 * The data read right after the reset is sometimes wrong, and then the
+	 * version makes no sense: give the chip a moment, and more than one try.
+	 */
+	for (tries = 0; tries < 5; tries++) {
+		/* Writing SRST register */
+		ret = regmap_write(yas5xx->map, YAS537_SRST, BIT(1));
+		if (ret)
+			return ret;
+		fsleep(2 * USEC_PER_MSEC);
 
-	/* Calibration readout, YAS537 needs one readout only */
-	ret = regmap_bulk_read(yas5xx->map, YAS537_CAL, data, sizeof(data));
-	if (ret)
-		return ret;
+		/* Calibration readout, YAS537 needs one readout only */
+		ret = regmap_bulk_read(yas5xx->map, YAS537_CAL, data, sizeof(data));
+		if (ret)
+			return ret;
+
+		if (FIELD_GET(GENMASK(7, 6), data[16]) <= YAS537_VERSION_1)
+			break;
+		dev_warn(yas5xx->dev, "odd calibration data: %17ph\n", data);
+	}
 	dev_dbg(yas5xx->dev, "calibration data: %17ph\n", data);
 
 	/* Sanity check, is this all zeroes? */
