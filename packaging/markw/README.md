@@ -37,9 +37,12 @@ Checked on one Redmi 4 Prime (Atmel touchscreen) running Nura:
   phone 6 of 6 boots took 28 to 31 seconds, instead of 41 to 46 for the slow
   ones; only one of the 6 had the order that used to be slow
 - r10 (r9 was never published): two drivers did not wait after power-on or
-  reset. The light and proximity sensor never started, and the compass failed in
-  some boots. With the new drivers, as modules on top of r8, both started in the
-  one boot tried on the phone. r10 itself was only started in the emulator
+  reset. It was not enough: both the light sensor and the compass still failed
+  in one of three boots with those drivers
+- r11: the reason. Both sensors only answer while the supply l10 is on, and the
+  device tree did not say so: they worked when the motion sensor or the touch
+  happened to start first. Shown on the phone by switching l10 off and on again.
+  r11 itself was only started in the emulator
 - The speaker works on Mobian at 16 bits. With 24 bits, which PipeWire picks by
   itself, it is almost inaudible: `audio.format = "S16LE"` in WirePlumber
 - Not checked yet: Bluetooth, modem
@@ -106,7 +109,7 @@ Nura:
 
 Mobian from the branch `mobian-markw`, on a microSD:
 
-    sudo apt install ./linux-image-7.4.0-msm8953_7.4.0+r10_arm64.deb
+    sudo apt install ./linux-image-7.4.0-msm8953_7.4.0+r11_arm64.deb
 
 Back up `/boot` and `/usr/lib/modules` first. On Mobian keep the `.deb` of the
 kernel that works: lk2nd starts the newest one, and two builds of the same 7.4.y
