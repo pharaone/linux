@@ -2,6 +2,7 @@
 /* Init of the emulator test: loads the modules of the phone, then sleeps */
 #include <errno.h>
 #include <fcntl.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/mount.h>
@@ -21,6 +22,21 @@ static int put(const char *path, const char *val)
 	return ret;
 }
 
+/*
+ * Results go through the kernel log: written straight to the console they
+ * can be cut in two by a kernel message
+ */
+static void say(const char *fmt, ...)
+{
+	char buf[512];
+	va_list ap;
+
+	va_start(ap, fmt);
+	vsnprintf(buf, sizeof(buf), fmt, ap);
+	va_end(ap);
+	put("/dev/kmsg", buf);
+}
+
 static void show(const char *name, const char *path)
 {
 	char buf[256] = "";
@@ -32,7 +48,7 @@ static void show(const char *name, const char *path)
 		close(fd);
 	}
 	buf[strcspn(buf, "\n")] = 0;
-	printf("TEST %s %s\n", name, buf);
+	say("<4>TEST %s %s\n", name, buf);
 }
 
 int main(void)
@@ -49,7 +65,7 @@ int main(void)
 	mount("devtmpfs", "/dev", "devtmpfs", 0, 0);
 	mount("securityfs", "/sys/kernel/security", "securityfs", 0, 0);
 	uname(&u);
-	printf("TEST release %s\n", u.release);
+	say("<4>TEST release %s\n", u.release);
 
 	f = fopen("/m/list", "r");
 	while (f && fgets(line, sizeof(line), f)) {
@@ -67,17 +83,18 @@ int main(void)
 		}
 		close(fd);
 	}
-	printf("TEST modules_ok %d\nTEST modules_bad %d\n", ok, bad);
+	say("<4>TEST modules_ok %d\n", ok);
+	say("<4>TEST modules_bad %d\n", bad);
 
 	for (i = 0; i < 2; i++) {
 		put("/sys/power/pm_test", levels[i]);
-		printf("TEST sleep_%s %d\n", levels[i], put("/sys/power/state", "freeze"));
+		say("<4>TEST sleep_%s %d\n", levels[i], put("/sys/power/state", "freeze"));
 	}
 	show("sleep_success", "/sys/power/suspend_stats/success");
 	show("sleep_fail", "/sys/power/suspend_stats/fail");
 	show("lru_gen", "/sys/kernel/mm/lru_gen/enabled");
 	show("lsm", "/sys/kernel/security/lsm");
-	printf("TEST end 1\n");
+	say("<4>TEST end 1\n");
 	fflush(stdout);
 	sleep(1);
 	reboot(RB_POWER_OFF);

@@ -101,7 +101,7 @@ def boot(image, moddir, modules, tmp):
                 ['qemu-system-aarch64', '-M', 'virt', '-cpu', 'cortex-a53', '-smp', '4',
                  '-m', '2G', '-nographic', '-no-reboot', '-net', 'none',
                  '-kernel', tmp + '/Image', '-initrd', tmp + '/initrd', '-append',
-                 'console=ttyAMA0 panic=-1'], stdin=subprocess.DEVNULL, stdout=f,
+                 'console=ttyAMA0 panic=-1 printk.devkmsg=on'], stdin=subprocess.DEVNULL, stdout=f,
                 stderr=subprocess.STDOUT, timeout=900)
         except subprocess.TimeoutExpired:
             errors.append('the emulator did not finish in 15 minutes')
@@ -128,7 +128,7 @@ def main():
 
     with tempfile.TemporaryDirectory() as tmp:
         log = boot(pkg + '/boot/vmlinuz', moddir, modules, tmp)
-    res = dict(re.findall(r'^TEST (\w+) (.*)$', log, re.M))
+    res = dict(re.findall(r'\bTEST (\w+) (.*)$', log, re.M))
     check(res.get('end') == '1', 'boots and gets to the end of the test')
     check(res.get('release') == release, 'runs %s' % res.get('release'))
     check(res.get('modules_bad') == '0' and int(res.get('modules_ok', 0)) >= 60,
