@@ -60,7 +60,7 @@ scrivono un'immagine nella partizione `boot` del telefono, dove c'è lk2nd.
 
 Su un telefono funzionano grafica, touch, Wi-Fi, ricarica, audio dell'altoparlante, fotocamere, sensori, standby e GPS
 senza SIM. Lo standby parte dopo 15 minuti a schermo spento e usa circa l'1% di batteria all'ora. Non sono ancora provati
-Bluetooth, chiamate, rete mobile e cuffie. La bussola parte, ma le app non la usano.
+Bluetooth, chiamate, rete mobile, cuffie, e se Wi-Fi e modem tornano sempre dopo lo standby. La bussola parte, ma le app non la usano.
 
 ## Rifare l'immagine
 
