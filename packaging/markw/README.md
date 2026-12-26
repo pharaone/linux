@@ -42,10 +42,15 @@ Checked on one Redmi 4 Prime (Atmel touchscreen) running Nura:
 - r11: the reason. Both sensors only answer while the supply l10 is on, and the
   device tree did not say so: they worked when the motion sensor or the touch
   happened to start first. Shown on the phone by switching l10 off and on again.
-  r11 itself was only started in the emulator
+  On the phone 4 of 4 boots of r11 on Mobian have all the sensors
+- r12: the speaker amplifier was not connected to the codec in the device tree,
+  so the kernel kept it on all the time and the codec's switching at boot was
+  heard as thumps. Now it is turned on after the line output and off before it.
+  r12 itself was only started in the emulator, without sound
 - The speaker works on Mobian at 16 bits. With 24 bits, which PipeWire picks by
   itself, it is almost inaudible: `audio.format = "S16LE"` in WirePlumber
-- Not checked yet: Bluetooth, modem
+- Bluetooth finds other devices; pairing, sound over it, calls and mobile data
+  are not checked yet
 
 ## Differences from the upstream fork
 
@@ -109,7 +114,7 @@ Nura:
 
 Mobian from the branch `mobian-markw`, on a microSD:
 
-    sudo apt install ./linux-image-7.4.0-msm8953_7.4.0+r11_arm64.deb
+    sudo apt install ./linux-image-7.4.0-msm8953_7.4.0+r12_arm64.deb
 
 Back up `/boot` and `/usr/lib/modules` first. On Mobian keep the `.deb` of the
 kernel that works: lk2nd starts the newest one, and two builds of the same 7.4.y
