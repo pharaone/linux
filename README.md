@@ -14,7 +14,7 @@ circa 1,2 GB liberi nel telefono. Nella Console, un comando alla volta:
 
     mkdir -p ~/mobian && cd ~/mobian
 
-    for f in mobian-markw.img.xz mobian-markw.img.xz.sha256 write-sd.sh; do wget -c "https://github.com/pharaone/linux/releases/download/mobian-markw-1/$f"; done
+    for f in mobian-markw.img.xz mobian-markw.img.xz.sha256 write-sd.sh; do wget -c "https://github.com/pharaone/linux/releases/download/mobian-markw-2/$f"; done
 
     sudo sh write-sd.sh mobian-markw.img.xz
 
@@ -58,8 +58,9 @@ scrivono un'immagine nella partizione `boot` del telefono, dove c'è lk2nd.
 | Immagine e scheda | `scripts/`, `write-sd.sh` |
 | Kernel usato nell'immagine | `KERNEL` |
 
-Su un telefono funzionano grafica, touch, Wi-Fi, ricarica, audio dell'altoparlante, fotocamere e GPS senza SIM. Non sono
-ancora provati Bluetooth, chiamate e rete mobile, cuffie, sospensione. La bussola parte, ma le app non la usano.
+Su un telefono funzionano grafica, touch, Wi-Fi, ricarica, audio dell'altoparlante, fotocamere, sensori, standby e GPS
+senza SIM. Lo standby parte dopo 15 minuti a schermo spento e usa circa l'1% di batteria all'ora. Non sono ancora provati
+Bluetooth, chiamate, rete mobile e cuffie. La bussola parte, ma le app non la usano.
 
 ## Rifare l'immagine
 
