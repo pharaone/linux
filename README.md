@@ -14,7 +14,7 @@ circa 1,2 GB liberi nel telefono. Nella Console, un comando alla volta:
 
     mkdir -p ~/mobian && cd ~/mobian
 
-    for f in mobian-markw.img.xz mobian-markw.img.xz.sha256 write-sd.sh; do wget -c "https://github.com/pharaone/linux/releases/download/mobian-markw-2/$f"; done
+    for f in mobian-markw.img.xz mobian-markw.img.xz.sha256 write-sd.sh; do wget -c "https://github.com/pharaone/linux/releases/download/mobian-markw-3/$f"; done
 
     sudo sh write-sd.sh mobian-markw.img.xz
 
